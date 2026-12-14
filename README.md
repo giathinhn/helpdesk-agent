@@ -8,7 +8,7 @@
 
 | Yêu cầu | Ví dụ khách gửi | Ý định |
 | --- | --- | --- |
-| Tra trạng thái đơn hàng | “Đơn MM1001 của mình giao đến đâu rồi?” | `order_status` |
+| Tra đơn hàng | “Đơn MM1001 giao đến đâu rồi?” hoặc “Tôi có bao nhiêu đơn hàng?” | `order_status`, `order_count` |
 | Kiểm tra tồn kho | “Sổ tay ST01 còn hàng không?” | `stock` |
 | Đổi địa chỉ giao hàng | “Mình muốn đổi địa chỉ nhận đơn MM1002.” | `change_address` |
 | Hủy đơn | “Shop hủy giúp mình đơn MM1003 được không?” | `cancel_order` |
@@ -49,7 +49,20 @@ Giao diện chọn **FIT-AI · Qwen-27B** khi tìm thấy khóa trong môi trư�
 3. Mở **Nhật ký chạy** hoặc bấm **Xem 3 bước** bên dưới câu trả lời. Kiểm tra ý định, tham số, kết quả của `track_order` và `check_stock`, thời gian và lý do dừng. Dấu tích xác nhận các trường mà tool trả về khớp với bản dữ liệu đã tải. Hãy đối chiếu cả câu trả lời của mô hình với kết quả đó.
 4. Chọn **1 bước**, bấm **Dùng lại câu hỏi** rồi gửi. Agent sẽ dừng sau lượt tra đơn với lý do `budget`. Thử thêm một số điện thoại sai hoặc mã sản phẩm không tồn tại để kiểm tra cách báo lỗi.
 
-Nút tải lại trong **Dữ liệu** đọc lại hai tệp JSON nếu bạn sửa chúng trên máy. Mỗi lượt chạy có nhật ký riêng. Lịch sử chỉ nằm trong tab hiện tại, mỗi câu hỏi được xử lý độc lập. **Chat mới** hoặc tải lại trang sẽ xóa lịch sử hiển thị.
+Nút tải lại trong **Dữ liệu** đọc lại hai tệp JSON nếu bạn sửa chúng trên máy. Mỗi lượt chạy có nhật ký riêng. Lịch sử và trạng thái chờ số điện thoại chỉ nằm trong tab hiện tại. **Chat mới** hoặc tải lại trang sẽ xóa cả hai.
+
+### Đếm đơn theo số điện thoại
+
+| Người gửi | Nội dung |
+| --- | --- |
+| Khách | Tôi có bao nhiêu đơn hàng? |
+| Agent | Bạn cho mình xin số điện thoại đặt hàng để mình đếm số đơn nhé. |
+| Khách | 0900 000 001 |
+| Agent | Bạn có 1 đơn hàng với số điện thoại này. |
+
+Bạn cũng có thể hỏi trong một lượt, chẳng hạn “Số 0900000001 có mấy đơn?”. Số trên có một đơn gồm hai sổ tay. Agent đếm số đơn theo số điện thoại, nên kết quả là **1**. Với một số chưa từng đặt hàng, agent báo không tìm thấy đơn.
+
+Trên web, agent chỉ nhớ rằng đang chờ số điện thoại để đếm đơn. Bạn có thể chuyển chủ đề bằng cách hỏi câu mới. Nếu cần tra trạng thái một đơn cụ thể, hãy nhập mã gồm `MM` và bốn chữ số, ví dụ `MM1001`. JSON phân loại và kết quả tool có trong **Nhật ký chạy**.
 
 ## Chạy từ dòng lệnh
 
@@ -57,6 +70,7 @@ Chế độ `--offline` mô phỏng quyết định của mô hình bằng từ 
 
 ```shell
 python -X utf8 -m helpdesk --offline "Món trong đơn MM1002 còn hàng không?"
+python -X utf8 -m helpdesk --offline "Số 0900000001 có mấy đơn?"
 ```
 
 ### Chạy với Qwen-27B trên FIT-AI
@@ -98,7 +112,7 @@ Mã đơn có dạng `MM` kèm bốn chữ số. Số điện thoại được l
 
 | Tool | Nguồn dữ liệu | Kết quả |
 | --- | --- | --- |
-| `track_order(order_id, phone=None)` | [orders.json](data/orders.json) | Trạng thái đơn, mã sản phẩm, tên và số lượng đã mua. Nếu khách cung cấp số điện thoại, tool đối chiếu trước khi trả kết quả. |
+| `track_order(order_id=None, phone=None)` | [orders.json](data/orders.json) | Có mã đơn thì tra trạng thái, tên, mã sản phẩm, số lượng và đối chiếu số điện thoại nếu có. Chỉ có số điện thoại thì đếm đơn của riêng số đó. Phải có ít nhất một trong hai trường. |
 | `check_stock(sku)` | [inventory.json](data/inventory.json) | Số lượng còn bán. `available = 0` nghĩa là hết hàng. Mã không tồn tại sẽ trả về lỗi. |
 
 Mỗi đơn mẫu có một loại sản phẩm. Số lượng đã mua trong đơn khác với số lượng còn bán trong kho. Khi khách muốn mua lại món cũ, agent có thể lấy mã sản phẩm từ đơn rồi tra kho.
@@ -108,7 +122,8 @@ Mỗi đơn mẫu có một loại sản phẩm. Số lượng đã mua trong đ
 Theo demo `s1_03_agent_loop.py` (Buổi 1, trang 63), [vòng lặp](helpdesk/agent.py) cho mô hình chọn tool hoặc trả lời. Ứng dụng kiểm tra tên tool và tham số, chạy tool, rồi gửi kết quả kèm `tool_call_id` cho mô hình ở bước tiếp theo.
 
 - `final` — Mô hình trả lời mà không yêu cầu gọi thêm tool.
-- `budget` — Mỗi lượt gọi mô hình trong vòng lặp tính một bước, kể cả lượt trả lời. Mặc định có 8 bước, ngoài một lượt phân loại ban đầu. Khi hết bước, agent giữ kết quả đã tra và báo cần nhân viên hỗ trợ.
+- `missing_phone` và `missing_id` — Agent hỏi số điện thoại khi cần đếm đơn hoặc mã đơn khi cần tra trạng thái.
+- `budget` — Mặc định có 8 bước sau phân loại. Mỗi lượt gọi mô hình trong vòng lặp tính một bước, kể cả lượt trả lời. Riêng thao tác đếm đơn dùng một bước tra cứu và một bước trả lời trực tiếp từ kết quả, không nhờ mô hình suy đoán số lượng. Khi hết bước, agent giữ kết quả đã tra và báo cần nhân viên hỗ trợ.
 - `repeat` — Theo `s1_04_stop_conditions.py` (trang 74–75), ứng dụng so sánh tên tool và tham số đã chuẩn hóa. Lần đề xuất thứ ba trong 5 lời gọi gần nhất bị chặn trước khi chạy, kể cả khi có lời gọi khác xen giữa. Agent báo cần nhân viên kiểm tra.
 
 Để thử dừng giữa chừng, giới hạn ngân sách ở một bước. Agent sẽ tra được đơn nhưng chưa kịp tra kho.
