@@ -3,6 +3,7 @@
 import json
 import re
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -45,11 +46,16 @@ class Result:
     trace: list[str]
 
 
-def run(question: str, *, budget: int = 8, chat=fitai.chat) -> Result:
+def run(
+    question: str, *, budget: int = 8, chat=fitai.chat,
+    on_event: Callable[[dict], None] | None = None,
+) -> Result:
     if budget < 1:
         raise ValueError("Ngân sách phải có ít nhất một bước.")
 
     intent = classify(question, chat)
+    if on_event:
+        on_event({"type": "intent", "intent": intent.model_dump()})
     messages = [
         {"role": "system", "content": SYSTEM + "\nPhân loại: " + intent.model_dump_json()},
         {"role": "user", "content": question},
@@ -97,6 +103,8 @@ def run(question: str, *, budget: int = 8, chat=fitai.chat) -> Result:
             signature = (name, json.dumps(args, sort_keys=True))
             recent_calls.append(signature)
             if recent_calls.count(signature) >= REPEAT_LIMIT:
+                if on_event:
+                    on_event({"type": "blocked", "step": step, "name": name, "args": args})
                 trace.append(f"Bước {step} · Chặn {name} lặp lại với cùng tham số.")
                 return Result(
                     intent, step, "repeat",
@@ -104,6 +112,11 @@ def run(question: str, *, budget: int = 8, chat=fitai.chat) -> Result:
                 )
 
             observation = execute(**args)
+            if on_event:
+                on_event({
+                    "type": "tool", "step": step, "name": name,
+                    "args": args, "result": observation,
+                })
             if "sku" in observation:
                 known_skus.add(observation["sku"])
             content = json.dumps(observation, ensure_ascii=False)
