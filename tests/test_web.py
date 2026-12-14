@@ -85,6 +85,23 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.chat(budget=1)[-1]["stop"], "budget")
         self.assertIn("error", self.chat(question="Tra đơn MM9999")[1]["result"])
 
+    def test_count_clarification_is_scoped_to_current_chat(self):
+        start = self.chat(question="tôi có bao nhiêu đơn hàng")
+        self.assertEqual([e["type"] for e in start], ["intent", "done"])
+        self.assertEqual(start[-1]["stop"], "missing_phone")
+        self.assertNotIn("intent", start[-1]["answer"])
+        followup = self.chat(question="0900 000 001", waiting_for_phone=True)
+        self.assertEqual(followup[1]["name"], "track_order")
+        self.assertEqual(followup[1]["result"], {"count": 1})
+        self.assertIn("1 đơn hàng", followup[-1]["answer"])
+        fresh_chat = self.chat(question="0900 000 001")
+        self.assertNotIn("tool", [event["type"] for event in fresh_chat])
+
+    def test_missing_order_prompt(self):
+        event = self.chat(question="Tra đơn M0000 giúp tôi")[-1]
+        self.assertIn("MM1001", event["answer"])
+        self.assertNotIn("M0000", event["answer"])
+
     @patch.object(fitai, "chat")
     def test_invalid_requests_never_call_fitai(self, chat):
         good = dict(question="MM1001", budget=8, mode="offline")

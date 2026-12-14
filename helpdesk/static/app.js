@@ -3,6 +3,12 @@
 const $ = id => document.getElementById(id);
 const question = $("question");
 let data, busy = false, selected = null, noticeTimer;
+let waitingForPhone = false;
+
+function setPhonePrompt(waiting) {
+  waitingForPhone = waiting;
+  question.placeholder = waiting ? "Nhập số điện thoại đặt hàng…" : "Hỏi về đơn hàng, tồn kho…";
+}
 
 // Text from JSON, customers and models is always inserted as text.
 function el(tag, cls = "", text = "") {
@@ -215,6 +221,7 @@ function showLog(turn) {
 
 const reasons = {
   final: "Đã trả lời", repeat: "Chặn lặp", budget: "Hết bước", invalid_tool: "Tool không hợp lệ",
+  missing_phone: "Cần số điện thoại",
   invalid_args: "Sai tham số", missing_id: "Thiếu mã đơn", missing_sku: "Thiếu SKU",
   empty_reply: "Phản hồi trống", unverified: "Chưa xác minh",
 };
@@ -231,8 +238,26 @@ function jsonBlock(title, object) {
   return details;
 }
 
+function comparison(match) {
+  const status = el("span", "inline comparison" + (match ? "" : " failure"),
+    match ? "Kết quả tool khớp dữ liệu" : "Tool trả dữ liệu khác bản đã tải");
+  if (match) status.prepend(icon("check"));
+  return status;
+}
+
 function toolBlock(event, source) {
   const order = event.name === "track_order";
+  if (order && event.result?.count !== undefined) {
+    const phone = event.args.phone;
+    const ids = Object.keys(source.orders).filter(id => source.orders[id].phone === phone);
+    const count = event.result.count;
+    const block = eventBlock("Bước " + event.step + " · Đếm đơn hàng",
+      "track_order · Số điện thoại kết thúc bằng " + phone.slice(-4));
+    block.append(el("p", "observation", count + " đơn hàng"), comparison(count === ids.length),
+      jsonBlock("Mã đơn đối chiếu", ids),
+      jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
+    return block;
+  }
   const id = order ? event.args.order_id : event.args.sku;
   const block = eventBlock("Bước " + event.step + " · " + (order ? "Tra đơn hàng" : "Tra tồn kho"),
     event.name + " · " + id);
@@ -248,12 +273,7 @@ function toolBlock(event, source) {
       // Compare the actual tool observation with the file as loaded for this turn.
       const keys = order ? ["status", "product", "sku", "quantity"] : ["product", "available"];
       const match = keys.every(key => result[key] === original[key]);
-      if (!result.error) {
-        const status = el("span", "inline comparison" + (match ? "" : " failure"),
-          match ? "Kết quả tool khớp dữ liệu" : "Tool trả dữ liệu khác bản đã tải");
-        if (match) status.prepend(icon("check"));
-        block.append(status);
-      }
+      if (!result.error) block.append(comparison(match));
       block.append(jsonBlock("Dữ liệu gốc · " + id, {[id]: original}));
     } else block.append(el("small", "", "Không có mã này trong dữ liệu đã tải."));
   }
@@ -325,6 +345,7 @@ $("composer").onsubmit = async event => {
   if (busy || !data || !question.value.trim()) return;
   const request = {
     question: question.value.trim(), mode: $("mode").value, budget: Number($("budget").value),
+    waiting_for_phone: waitingForPhone,
   };
   busy = true;
   question.value = "";
@@ -336,6 +357,7 @@ $("composer").onsubmit = async event => {
       turn.events.push(item);
       if (item.type === "done") {
         turn.result = item;
+        setPhonePrompt(item.stop === "missing_phone");
         renderAnswer(item.answer, turn.message);
       } else {
         turn.message.textContent = item.type === "intent" ? "Đang xử lý yêu cầu…"
@@ -351,7 +373,10 @@ $("composer").onsubmit = async event => {
   } finally {
     busy = false;
     turn.message.classList.remove("waiting");
-    const retry = button("Dùng lại câu hỏi", "", () => setDraft(request.question));
+    const retry = button("Dùng lại câu hỏi", "", () => {
+      setPhonePrompt(request.waiting_for_phone);
+      setDraft(request.question);
+    });
     retry.prepend(icon("return"));
     const log = button(turn.result ? "Xem " + turn.result.steps + " bước" : "Xem nhật ký", "inspect", () => {
       showLog(turn);
@@ -371,6 +396,7 @@ question.onkeydown = event => {
   }
 };
 $("reset").onclick = () => {
+  setPhonePrompt(false);
   $("messages").replaceChildren();
   $("welcome").hidden = false;
   $("filter").value = "";

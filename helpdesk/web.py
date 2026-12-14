@@ -29,6 +29,7 @@ class ChatRequest(BaseModel, extra="forbid", strict=True, str_strip_whitespace=T
     question: str = Field(min_length=1, max_length=2000)
     mode: Literal["fitai", "offline"]
     budget: int = Field(ge=1, le=16)
+    waiting_for_phone: bool = False
 
 
 def encode(obj):
@@ -114,7 +115,10 @@ class Handler(BaseHTTPRequestHandler):
         start = perf_counter()
         chat = fitai.chat if req.mode == "fitai" else offline.chat
         try:
-            result = run(req.question, budget=req.budget, chat=chat, on_event=emit)
+            result = run(
+                req.question, budget=req.budget, chat=chat,
+                waiting_for_phone=req.waiting_for_phone, on_event=emit,
+            )
             emit({
                 "type": "done", "answer": result.answer, "steps": result.steps,
                 "stop": result.stop_reason, "ms": round(1000 * (perf_counter() - start)),
