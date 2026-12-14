@@ -1,6 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="14" fill="#087961"/>
-  <path d="M15 35a9 9 0 0 1-1.2-17.9 11 11 0 0 1 21 2.2A8 8 0 0 1 34 35Z" fill="white"/>
-  <path d="M18 24v1.6m12-1.6v1.6m-8.9 2a3.6 3.6 0 0 0 5.8 0" stroke="#075745" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-  <path d="m38 6 1.5 3.5L43 11l-3.5 1.5L38 16l-1.5-3.5L33 11l3.5-1.5Z" fill="#ffcf65"/>
+  <defs>
+    <linearGradient id="jade" x2=".6" y2="1">
+      <stop stop-color="#099b77"/><stop offset="1" stop-color="#00604d"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="14" fill="url(#jade)"/>
+  <path d="M8 25v-2a16 16 0 0 1 32 0v4c0 8-4 12-13 12" fill="none" stroke="#b9ffe6" stroke-width="2.6"/>
+  <rect x="5" y="20" width="5" height="12" rx="2.5" fill="#aff7d4"/>
+  <rect x="38" y="20" width="5" height="12" rx="2.5" fill="#aff7d4"/>
+  <rect x="11" y="13" width="26" height="22" rx="10" fill="#fff"/>
+  <rect x="14" y="18" width="20" height="14" rx="7" fill="#003a34"/>
+  <path d="M20 23v3m8-3v3" stroke="#84ffcf" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="22" y="37" width="8" height="4" rx="2" fill="#fff"/>
 </svg>

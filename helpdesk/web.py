@@ -18,7 +18,7 @@ ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/app.css": ("app.css", "text/css"),
-    "/mascot.svg": ("mascot.svg", "image/svg+xml"),
+    "/assistant.png": ("assistant.png", "image/png"),
     "/logo.svg": ("logo.svg", "image/svg+xml"),
 }
 

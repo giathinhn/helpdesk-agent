@@ -20,7 +20,7 @@ class WebTests(unittest.TestCase):
         cls.addClassCleanup(cls.server.server_close)
         cls.addClassCleanup(cls.server.shutdown)
 
-    def request(self, path, obj=None, **headers):
+    def request(self, path, obj=None, *, binary=False, **headers):
         conn = HTTPConnection(*self.server.server_address, timeout=5)
         self.addCleanup(conn.close)
         if obj is None:
@@ -29,7 +29,8 @@ class WebTests(unittest.TestCase):
             headers.setdefault("Content-Type", "application/json")
             conn.request("POST", path, json.dumps(obj), headers)
         r = conn.getresponse()
-        return r.status, r.read().decode()
+        body = r.read()
+        return r.status, body if binary else body.decode()
 
     def chat(self, **changes):
         params = dict(question="Món trong đơn MM1002 còn không?", budget=8, mode="offline")
@@ -48,11 +49,20 @@ class WebTests(unittest.TestCase):
             self.assertEqual(self.request(path)[0], 404)
 
     def test_assets_are_served(self):
-        for path in ASSETS:
+        for path, (_, mime) in ASSETS.items():
             with self.subTest(path=path):
-                code, body = self.request(path)
+                code, body = self.request(path, binary=True)
                 self.assertEqual(code, 200)
                 self.assertTrue(body.strip())
+                if mime == "image/png":
+                    self.assertTrue(body.startswith(b"\x89PNG\r\n\x1a\n"))
+
+    def test_home_page_brand_and_illustration(self):
+        code, page = self.request("/")
+        self.assertEqual(code, 200)
+        self.assertIn("<title>Helpdesk Agent</title>", page)
+        self.assertIn('src="/assistant.png"', page)
+        self.assertIn('href="/logo.svg"', page)
 
     @patch.object(fitai, "client")
     @patch.object(fitai, "chat")
