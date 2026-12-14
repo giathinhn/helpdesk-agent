@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, StringConstraints
@@ -14,6 +15,29 @@ def normalize_phone(value: str) -> str:
     return re.sub(r"^\+84", "0", value)
 
 
+def plain_text(text: str) -> str:
+    text = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+    return "".join(c for c in text if not unicodedata.combining(c))
+
+
+def asks_order_count(text: str) -> bool:
+    return bool(re.search(
+        r"\b(?:(?:bao nhieu|may|so luong|tong so|dem)(?: cai)? don\b"
+        r"|dem (?:giup |cho )?(?:toi |minh )?(?:cac )?don\b"
+        r"|don hang (?:cua (?:toi|minh) )?(?:la |co )?bao nhieu\s*[?!.]*$)",
+        plain_text(text),
+    ))
+
+
+def single_phone(text: str) -> str | None:
+    """Chỉ dùng đúng một số do khách cung cấp, kể cả khi mô hình đoán một số khác."""
+    numbers = re.findall(r"(?<!\w)(?:0|\+84)(?:[ .-]?[0-9])+(?!\w)", text)
+    if len(numbers) != 1:
+        return None
+    phone = normalize_phone(numbers[0])
+    return phone if re.fullmatch(r"0[0-9]{9}", phone) else None
+
+
 OrderId = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[Mm]{2}[0-9]{4}$")
 ]
@@ -23,7 +47,7 @@ Phone = Annotated[
 
 
 class Intent(BaseModel, extra="forbid"):
-    intent: Literal["order_status", "stock", "change_address", "cancel_order", "return_exchange", "other"]
+    intent: Literal["order_status", "order_count", "stock", "change_address", "cancel_order", "return_exchange", "other"]
     order_id: OrderId | None = None
     phone: Phone | None = None
 
@@ -31,6 +55,8 @@ class Intent(BaseModel, extra="forbid"):
 def classify(question: str, chat) -> Intent:
     prompt = (
         "Phân loại yêu cầu khách hàng. Chỉ xuất một đối tượng JSON đúng schema sau. "
+        "Hỏi có bao nhiêu đơn hàng là order_count, kể cả khi chưa có số điện thoại. "
+        "Hỏi trạng thái một đơn là order_status. Hỏi còn bao nhiêu sản phẩm là stock. "
         "Nếu hỏi cả về đơn hàng và tồn kho, ý định chính là order_status. "
         "Mã đơn dạng MM và 4 chữ số. Số điện thoại gồm 10 chữ số bắt đầu bằng 0. "
         "Nếu khách không cung cấp trường nào thì để null, không suy đoán. "
@@ -40,4 +66,12 @@ def classify(question: str, chat) -> Intent:
         {"role": "system", "content": prompt},
         {"role": "user", "content": question},
     ])
-    return Intent.model_validate_json(reply["content"])
+    # Không để một mã do mô hình tự điền biến câu hỏi đếm đơn thành tra chi tiết.
+    candidate = json.loads(reply["content"])
+    if isinstance(candidate, dict):
+        label = candidate.get("intent")
+        if label == "order_count" or (label in ("order_status", "other") and asks_order_count(question)):
+            return Intent(intent="order_count", phone=single_phone(question))
+        if label == "order_status" and not re.search(r"\bMM[0-9]{4}\b", question, re.I):
+            candidate["order_id"] = None
+    return Intent.model_validate(candidate)

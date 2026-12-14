@@ -3,7 +3,7 @@
 import json
 import re
 
-from .schema import Intent
+from .schema import Intent, asks_order_count, single_phone
 
 
 def propose(name, **args):
@@ -17,7 +17,6 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
     text = messages[1]["content"].lower()
     order = re.search(r"\bmm[0-9]{4}\b", text)
     sku = re.search(r"\b[a-z]{2}[0-9]{2}\b", text)
-    phone = re.search(r"(?<!\d)(?:0|\+84)(?:[ .-]?[0-9]){9}(?!\d)", text)
     wants_stock = bool(sku or re.search(r"còn|tồn kho|mua lại|hết hàng", text))
     if "hủy" in text or "huỷ" in text:
         label = "cancel_order"
@@ -25,13 +24,15 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
         label = "change_address"
     elif re.search(r"đổi|trả hàng", text):
         label = "return_exchange"
+    elif asks_order_count(text):
+        label = "order_count"
     elif order or "đơn" in text:
         label = "order_status"
     else:
         label = "stock" if wants_stock else "other"
 
     if not tools:
-        intent = Intent(intent=label, order_id=order and order[0], phone=phone and phone[0])
+        intent = Intent(intent=label, order_id=order and order[0], phone=single_phone(text))
         return {"content": intent.model_dump_json()}
 
     if messages[-1]["role"] == "tool":

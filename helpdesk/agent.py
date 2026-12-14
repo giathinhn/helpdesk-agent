@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from . import fitai
-from .schema import Intent, classify
+from .schema import Intent, classify, plain_text, single_phone
 from .tools import OrderQuery, StockQuery, check_stock, track_order
 
 WINDOW = 5
@@ -39,6 +39,18 @@ hãy tra đơn trước, rồi dùng SKU trong kết quả để tra kho. Khi c�
 Với yêu cầu thay đổi đơn hoặc đổi trả, hướng dẫn liên hệ nhân viên. Không hứa đã thực hiện."""
 
 ASK_ORDER = "Bạn cho mình xin mã đơn gồm MM và 4 chữ số (ví dụ MM1001) để kiểm tra trạng thái nhé."
+ASK_PHONE = "Bạn cho mình xin số điện thoại đặt hàng để mình đếm số đơn nhé."
+RETRY_PHONE = "Bạn nhập một số điện thoại gồm 10 chữ số bắt đầu bằng 0 hoặc dùng đầu số +84 nhé."
+
+
+def is_phone_reply(text: str) -> bool:
+    """Chỉ nối câu trả lời bổ sung số điện thoại, không nối một yêu cầu mới."""
+    return bool(re.fullmatch(
+        r"(?:(?:sdt|so dien thoai|so|dien thoai|phone)\s*)?"
+        r"(?:(?:cua )?(?:toi|minh|em)\s*)?(?:la\s*)?[:\-]?\s*"
+        r"\+?[0-9][0-9 .()+-]*\s*(?:a|nhe|day)?[.!]?",
+        plain_text(text.strip()),
+    ))
 
 
 def customer_answer(content: str) -> str:
@@ -61,12 +73,16 @@ class Result:
 
 def run(
     question: str, *, budget: int = 8, chat=fitai.chat,
+    waiting_for_phone: bool = False,
     on_event: Callable[[dict], None] | None = None,
 ) -> Result:
     if budget < 1:
         raise ValueError("Ngân sách phải có ít nhất một bước.")
 
-    intent = classify(question, chat)
+    if waiting_for_phone and is_phone_reply(question):
+        intent = Intent(intent="order_count", phone=single_phone(question))
+    else:
+        intent = classify(question, chat)
     if on_event:
         on_event({"type": "intent", "intent": intent.model_dump()})
     messages = [
@@ -74,6 +90,22 @@ def run(
         {"role": "user", "content": question},
     ]
     trace = []
+
+    def run_tool(name, args, step):
+        observation = TOOLS[name][1](**args)
+        if on_event:
+            on_event({
+                "type": "tool", "step": step, "name": name,
+                "args": args, "result": observation,
+            })
+        content = json.dumps(observation, ensure_ascii=False)
+        trace.append(f"Bước {step} · {name}({json.dumps(args, ensure_ascii=False)}) → {content}")
+        return observation
+
+    if intent.intent == "order_count" and not intent.phone:
+        prompt = RETRY_PHONE if re.search(r"\b[0-9]{3}", question) else ASK_PHONE
+        return Result(intent, 1, "missing_phone", prompt, trace)
+
     recent_calls = deque(maxlen=WINDOW)
     known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
     order_ids = set(re.findall(r"\bMM[0-9]{4}\b", question.upper()))
@@ -83,7 +115,17 @@ def run(
         intent.intent == "stock" and bool(known_skus)
     )
 
+    count = None
     for step in range(1, budget + 1):
+        # Việc đếm chỉ cần một lần tra và một câu trả lời trực tiếp từ kết quả.
+        if intent.intent == "order_count":
+            if count is None:
+                count = run_tool("track_order", {"phone": intent.phone}, step)["count"]
+                continue
+            answer = (f"Bạn có {count} đơn hàng với số điện thoại này." if count
+                      else "Mình chưa tìm thấy đơn hàng nào với số điện thoại này.")
+            return Result(intent, step, "final", answer, trace)
+
         reply = chat(messages, SCHEMAS)
         calls = reply.get("tool_calls") or []
         if not calls:
@@ -100,7 +142,7 @@ def run(
             name = function["name"]
             if name not in TOOLS:
                 return Result(intent, step, "invalid_tool", "Tool này không được hỗ trợ.", trace)
-            query, execute = TOOLS[name]
+            query, _ = TOOLS[name]
             try:
                 args = query.model_validate_json(function["arguments"]).model_dump(exclude_none=True)
             except ValidationError:
@@ -126,16 +168,10 @@ def run(
                     "Tra cứu bị lặp. Vui lòng liên hệ nhân viên cửa hàng để kiểm tra tiếp.", trace,
                 )
 
-            observation = execute(**args)
-            if on_event:
-                on_event({
-                    "type": "tool", "step": step, "name": name,
-                    "args": args, "result": observation,
-                })
+            observation = run_tool(name, args, step)
             if "sku" in observation:
                 known_skus.add(observation["sku"])
             content = json.dumps(observation, ensure_ascii=False)
-            trace.append(f"Bước {step} · {name}({json.dumps(args, ensure_ascii=False)}) → {content}")
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": content})
 
     return Result(intent, budget, "budget", "Đã hết ngân sách bước. Cần nhân viên kiểm tra tiếp.", trace)

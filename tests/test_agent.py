@@ -18,6 +18,45 @@ TRACK = tool_call("track_order", order_id="MM1002")
 
 
 class AgentTests(unittest.TestCase):
+    def test_ask_for_phone_instead_of_order_id(self):
+        for text in ["tôi có bao nhiêu đơn hàng", "Mình có mấy đơn?", "Đếm đơn giúp tôi", "toi co bao nhieu don"]:
+            with self.subTest(text=text):
+                result = run(text, chat=offline.chat)
+                self.assertEqual(result.stop_reason, "missing_phone")
+                self.assertIn("số điện thoại", result.answer)
+                self.assertNotIn("mã đơn", result.answer)
+                self.assertEqual(result.trace, [])
+
+    def test_count_uses_supplied_number_and_never_guesses(self):
+        chat = Mock(return_value={"content": '{"intent":"order_status","phone":"0900000001"}'})
+        question = "Tôi có bao nhiêu đơn hàng?"
+        self.assertEqual(run(question, chat=chat).stop_reason, "missing_phone")
+        self.assertIn("chưa tìm thấy", run(question + " SĐT 0900 000 099", chat=chat).answer)
+        events = []
+        result = run("Số +84 900 000 001 có mấy đơn?", chat=offline.chat, on_event=events.append)
+        self.assertEqual(result.intent.intent, "order_count")
+        self.assertIn("1 đơn hàng", result.answer)
+        self.assertEqual(events[1]["args"], {"phone": "0900000001"})
+        self.assertEqual(events[1]["result"], {"count": 1})
+        self.assertNotIn("0900000001", result.answer)
+
+    def test_phone_followup_and_budget(self):
+        chat = Mock()
+        for reply in ("0900000001", "SĐT của mình là 0900 000 001", "+84 900 000 001 ạ"):
+            with self.subTest(reply=reply):
+                result = run(reply, chat=chat, waiting_for_phone=True)
+                self.assertIn("1 đơn hàng", result.answer)
+        self.assertEqual(run("0900000001", chat=chat, waiting_for_phone=True, budget=1).stop_reason, "budget")
+        for bad in ("12345", "09000000010", "0900000001 0900000002"):
+            self.assertEqual(run(bad, chat=chat, waiting_for_phone=True).stop_reason, "missing_phone")
+        chat.assert_not_called()
+
+    def test_followup_does_not_override_a_new_question(self):
+        result = run("Bút BG02 còn bao nhiêu?", waiting_for_phone=True, chat=offline.chat)
+        self.assertEqual(result.intent.intent, "stock")
+        self.assertIn("8 sản phẩm", result.answer)
+        self.assertEqual(run("Đơn MM1001 có bao nhiêu sản phẩm?", chat=offline.chat).intent.intent, "order_status")
+
     def test_live_events_match_observations(self):
         events = []
         result = run("Món trong đơn MM1002 còn không?", chat=offline.chat, on_event=events.append)
