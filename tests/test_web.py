@@ -5,12 +5,15 @@ from threading import Thread
 from unittest.mock import patch
 
 from helpdesk import fitai
-from helpdesk.web import Server
+from helpdesk.web import ASSETS, Handler, Server
 
 
 class WebTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        logger = patch.object(Handler, "log_message")
+        logger.start()
+        cls.addClassCleanup(logger.stop)
         cls.server = Server(0, offline=True)
         thread = Thread(target=cls.server.serve_forever, daemon=True)
         thread.start()
@@ -43,6 +46,26 @@ class WebTests(unittest.TestCase):
         self.assertEqual(data["mode"], "offline")
         for path in ("/.env", "/../.env", "/helpdesk/fitai.py", "/.git/config"):
             self.assertEqual(self.request(path)[0], 404)
+
+    def test_assets_are_served(self):
+        for path in ASSETS:
+            with self.subTest(path=path):
+                code, body = self.request(path)
+                self.assertEqual(code, 200)
+                self.assertTrue(body.strip())
+
+    @patch.object(fitai, "client")
+    @patch.object(fitai, "chat")
+    def test_fitai_mode_and_api_errors(self, chat, client):
+        with patch.object(self.server, "offline", False):
+            client.return_value.api_key = "test-only-secret"
+            status, text = self.request("/api/data")
+            self.assertEqual(status, 200)
+            self.assertNotIn("test-only-secret", text)
+            self.assertEqual(json.loads(text)["mode"], "fitai")
+            chat.side_effect = RuntimeError("FIT-AI trả về HTTP 429.")
+            events = self.chat(mode="fitai")
+            self.assertEqual(events, [{"type": "error", "error": "FIT-AI trả về HTTP 429."}])
 
     def test_events_and_budget(self):
         events = self.chat()
