@@ -1,0 +1,10 @@
+# Tài liệu lớp học và tệp tạm trên máy
+/docs/
+/tmp/
+
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
