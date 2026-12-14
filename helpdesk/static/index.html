@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mực Mây · Helpdesk Agent</title>
+  <link rel="icon" href="/logo.svg">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 13a6 6 0 0 1-6 6H9l-6 3V9a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6zM8 9h8m-8 5h5"/></symbol>
+    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5m-16 7a8 3 0 0 0 16 0"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3"/></symbol>
+    <symbol id="steps" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1.7 7M20 4v6h-6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="order" viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="warehouse" viewBox="0 0 24 24"><path d="M3 7 12 2l9 5v14H3zm4 14V10h10v11M7 14h10M7 18h10"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M5 7h14l2 14H3L5 7Zm4 3V6a3 3 0 0 1 6 0v4"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M3 5v6h6m-6 0a9 9 0 1 1 2 7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="parcel" viewBox="0 0 40 40">
+      <path fill="#fbc782" d="m4 12 16-8 16 8v17l-16 8-16-8z"/>
+      <path fill="#e8a45d" d="m20 20 16-8v17l-16 8z"/>
+      <path fill="#ffe2ac" d="m4 12 16-8 16 8-16 8z"/>
+      <path fill="#c18544" d="m10 9 5-2.5 16 8v7l-5 2.5v-7z"/>
+      <path fill="#fff4e0" d="m7 22 8 4v5l-8-4z"/>
+    </symbol>
+    <symbol id="ST01" viewBox="0 0 40 40">
+      <g transform="rotate(12 20 20)"><rect x="7" y="4" width="25" height="33" rx="3" fill="#147961"/>
+      <rect x="8" y="30" width="23" height="5" rx="2" fill="#fcfff6"/>
+      <rect x="7" y="3" width="25" height="30" rx="3" fill="#48b597"/>
+      <path d="M11 3h1v30h-1" fill="#20886f"/><path fill="#ffffff" d="M15 9h13v7H15z"/>
+      <path d="M24 3h2v30h-2" fill="#1b7e67"/><path d="M16 33h4v6l-2-2-2 2z" fill="#ef9256"/></g>
+    </symbol>
+    <symbol id="BG02" viewBox="0 0 40 40">
+      <g transform="rotate(40 20 20)"><path d="M17 8h7v23l-3.5 8-3.5-8Z" fill="#3178cc"/>
+      <path d="M17 15h7v11h-7z" fill="#8ac6ff"/><path fill="#234578" d="M16 3h9v14h-9zm1 28h7l-3.5 8Z"/>
+      <path d="M20 5v10M16 6h-3v10" fill="none" stroke="#b4d5fa" stroke-width="1.8" stroke-linecap="round"/></g>
+    </symbol>
+    <symbol id="BM03" viewBox="0 0 40 40">
+      <path d="M9 7h10v29l-5-5-5 5Z" fill="#f7b159" transform="rotate(-17 14 23)"/>
+      <path d="M15 4h11v31l-5-5-6 5Z" fill="#f47e72"/>
+      <g transform="rotate(19 26 22)"><path d="M20 6h12v31l-6-5-6 5Z" fill="#a890e4"/>
+      <circle cx="26" cy="11" r="1.7" fill="white"/><path d="M26 10V2" stroke="#6a56be" stroke-width="1.5"/></g>
+    </symbol>
+  </svg>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><img src="/logo.svg" alt="">Mực Mây<span>Helpdesk Agent</span></div>
+      <div class="settings">
+        <label class="picker" id="mode-picker">
+          <span class="dot"></span>
+          <select id="mode" aria-label="Chế độ chạy">
+            <option value="fitai">FIT-AI · Qwen-27B</option>
+            <option value="offline">Mô phỏng offline</option>
+          </select>
+          <svg><use href="#down"/></svg>
+        </label>
+        <label class="picker" title="Giới hạn số bước sau khi phân loại">
+          <svg><use href="#steps"/></svg>
+          <select id="budget" aria-label="Giới hạn số bước"></select>
+          <svg><use href="#down"/></svg>
+        </label>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="panel conversation" aria-label="Trò chuyện">
+      <header class="bar">
+        <h1><svg><use href="#chat"/></svg>Trò chuyện</h1>
+        <button id="reset"><svg><use href="#plus"/></svg>Chat mới</button>
+      </header>
+      <div id="history">
+        <div id="welcome">
+          <img class="mascot" src="/mascot.svg" alt="">
+          <h2>Chào bạn, mình là <em>Mực Mây!</em></h2>
+          <p>Bạn muốn kiểm tra gì hôm nay?</p>
+          <div class="suggestions">
+            <button data-ask="Đơn MM1001 của mình, số điện thoại 0900 000 001, giao đến đâu rồi?">
+              <span class="unit peach"><svg><use href="#order"/></svg></span>
+              Đơn MM1001 giao đến đâu rồi?
+              <svg><use href="#up-right"/></svg>
+            </button>
+            <button data-ask="Shop còn bao nhiêu bút gel xanh mã BG02?">
+              <span class="unit blue"><svg><use href="#bag"/></svg></span>
+              Bút gel xanh BG02 còn bao nhiêu cây?
+              <svg><use href="#up-right"/></svg>
+            </button>
+            <button data-ask="Mình muốn mua lại sản phẩm trong đơn MM1002. Đó là sản phẩm gì và còn hàng không?">
+              <span class="unit purple"><svg><use href="#return"/></svg></span>
+              Món trong đơn MM1002 còn hàng không?
+              <svg><use href="#up-right"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="messages" role="log" aria-live="polite"></div>
+      </div>
+      <footer>
+        <form id="composer">
+          <textarea id="question" rows="1" maxlength="2000" aria-label="Câu hỏi" placeholder="Nhập câu hỏi cho Mực Mây…" required></textarea>
+          <button class="primary" id="submit" title="Gửi câu hỏi" aria-label="Gửi câu hỏi" disabled>
+            <svg><use href="#send"/></svg>
+          </button>
+        </form>
+        <div class="hint"><span>Enter để gửi · Shift + Enter để xuống dòng</span><span>Mỗi câu hỏi được xử lý độc lập</span></div>
+      </footer>
+    </section>
+    <aside class="panel" id="inspector">
+      <div class="bar tabs">
+        <button id="data-tab" aria-pressed="true"><svg><use href="#database"/></svg>Dữ liệu</button>
+        <button id="log-tab" aria-pressed="false"><svg><use href="#pulse"/></svg>Nhật ký chạy</button>
+        <button id="reload" aria-label="Tải lại dữ liệu" title="Tải lại hai tệp JSON"><svg><use href="#refresh"/></svg></button>
+      </div>
+      <div id="data-view" class="scroll">
+        <label class="search">
+          <svg><use href="#search"/></svg>
+          <input id="filter" type="search" aria-label="Tìm kiếm dữ liệu" placeholder="Tìm mã đơn, sản phẩm, số điện thoại…">
+        </label>
+        <div id="data" aria-live="polite"></div>
+      </div>
+      <div id="log-view" class="scroll" hidden></div>
+    </aside>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="bar">
+      <h2 id="detail-title"></h2>
+      <button id="dismiss" aria-label="Đóng"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="detail-body"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
