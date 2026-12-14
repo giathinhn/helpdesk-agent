@@ -159,4 +159,104 @@ question.oninput = updateControls;
 for (const suggestion of document.querySelectorAll("[data-ask]")) {
   suggestion.onclick = () => setDraft(suggestion.dataset.ask);
 }
+
+function renderAnswer(answer, container) {
+  container.replaceChildren();
+  for (const part of answer.split(/(\*\*[^*\n]+\*\*)/g)) {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      container.append(el("strong", "", part.slice(2, -2)));
+    } else container.append(part);
+  }
+}
+
+function beginTurn(request) {
+  const row = el("article", "turn");
+  const customer = el("p", "customer", request.question);
+  const model = request.mode === "offline" ? "Mô phỏng offline" : data.model;
+  const byline = el("div", "byline");
+  const logo = el("img");
+  logo.src = "/logo.svg";
+  logo.alt = "";
+  byline.append(logo, el("strong", "", "Mực Mây"), el("small", "", model));
+  const message = el("p", "answer waiting", "Đang phân loại câu hỏi…");
+  const actions = el("div", "actions");
+  row.append(customer, byline, message, actions);
+  $("welcome").hidden = true;
+  $("messages").append(row);
+  $("history").scrollTop = $("history").scrollHeight;
+  return {request, model, row, message, actions, events: [], source: data};
+}
+
+async function streamChat(request, receive) {
+  const response = await fetch("/api/chat", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(request),
+  });
+  if (!response.ok) throw new Error((await response.json()).error);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) throw new Error("Kết nối đã đóng trước khi agent trả lời.");
+    const lines = (buffer + value).split("\n");
+    buffer = lines.pop();
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line);
+      if (event.type === "error") throw new Error(event.error);
+      receive(event);
+      if (event.type === "done") return;
+    }
+  }
+}
+
+$("composer").onsubmit = async event => {
+  event.preventDefault();
+  if (busy || !data || !question.value.trim()) return;
+  const request = {
+    question: question.value.trim(), mode: $("mode").value, budget: Number($("budget").value),
+  };
+  busy = true;
+  question.value = "";
+  updateControls();
+  const turn = beginTurn(request);
+  try {
+    await streamChat(request, item => {
+      turn.events.push(item);
+      if (item.type === "done") {
+        turn.result = item;
+        renderAnswer(item.answer, turn.message);
+      } else {
+        turn.message.textContent = item.type === "intent" ? "Đang xử lý yêu cầu…"
+          : "Đã chạy bước " + item.step + " · " + item.name + "…";
+      }
+    });
+  } catch (err) {
+    turn.error = err.message === "Failed to fetch" ? "Không kết nối được máy chủ. Hãy kiểm tra lại giao diện web." : err.message;
+    turn.message.textContent = turn.error;
+    turn.message.classList.add("failure");
+  } finally {
+    busy = false;
+    turn.message.classList.remove("waiting");
+    const retry = button("Dùng lại câu hỏi", "", () => setDraft(request.question));
+    retry.prepend(icon("return"));
+    turn.actions.append(retry);
+    $("history").scrollTop = $("history").scrollHeight;
+    updateControls();
+  }
+};
+
+question.onkeydown = event => {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    $("composer").requestSubmit();
+  }
+};
+$("reset").onclick = () => {
+  $("messages").replaceChildren();
+  $("welcome").hidden = false;
+  $("filter").value = "";
+  renderData();
+  tab("data");
+  setDraft("");
+};
 loadData();

@@ -122,6 +122,20 @@ dialog::backdrop { background: #0b272561; backdrop-filter: blur(3px) }
 pre, code { font: 13px/1.7 Consolas, monospace; color: #30564e; white-space: pre-wrap; overflow-wrap: anywhere }
 pre { background: #f4f8f6; padding: 14px; border: 1px solid var(--line); border-radius: 10px; max-height: 47vh; overflow-y: auto }
 #notice { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); border-radius: 12px; color: white; background: #204139; padding: 13px 20px; width: max-content; max-width: 90vw; box-shadow: 0 5px 30px #12332b18 }
+.turn { padding: 25px var(--pad) }
+.turn + .turn { padding-top: 5px }
+.customer, .answer { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65 }
+.customer { background: var(--green); color: white; border-radius: 16px 16px 3px 16px; padding: 12px 16px; margin: 0 0 24px auto; width: fit-content; max-width: 84% }
+.byline img { height: 30px }
+.byline strong { font-size: 15px }
+.answer { margin: 9px 0 0 39px }
+.actions { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 15px 0 0 39px }
+.actions button { color: var(--muted); font-size: 13px; font-weight: 500; gap: 6px }
+.actions svg { width: 15px; height: 15px }
+.waiting { color: var(--muted); display: flex; align-items: center; gap: 9px }
+.waiting::before { content: ""; border: 2px solid #d5eae3; border-top-color: var(--green); border-radius: 100%; width: 13px; height: 13px; animation: spin 1s linear infinite }
+.failure { color: #b34432 }
+@keyframes spin { to { transform: rotate(360deg) } }
 @media (max-height: 825px) {
   .top-inner { height: 66px }
   main { padding-block: 16px; height: calc(100dvh - 67px) }
