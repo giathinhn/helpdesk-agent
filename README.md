@@ -1,6 +1,6 @@
-# Mực Mây · Helpdesk Agent
+# Helpdesk Agent
 
-**Lab Buổi 1** — Mực Mây là một tiệm văn phòng phẩm trực tuyến hư cấu, chuyên bán sổ tay, bút và phụ kiện đọc sách. Mọi mã đơn, số điện thoại và số lượng hàng trong bài đều là dữ liệu giả.
+**Lab Buổi 1** — Helpdesk Agent là trợ lý chăm sóc khách hàng của một cửa hàng văn phòng phẩm trực tuyến hư cấu chuyên bán sổ tay, bút và phụ kiện đọc sách. Mọi mã đơn, số điện thoại và số lượng hàng trong bài đều là dữ liệu giả.
 
 [Mở giao diện web](#giao-diện-web) · [Ba câu hỏi đã chạy với Qwen-27B](runs/buoi1.txt) · [Vòng lặp](helpdesk/agent.py) · [Kiểm thử](tests/)
 

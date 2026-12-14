@@ -1,4 +1,4 @@
-"""Các tool chỉ đọc dữ liệu giả của Mực Mây."""
+"""Các tool chỉ đọc dữ liệu giả của Helpdesk Agent."""
 
 import json
 from pathlib import Path

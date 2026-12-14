@@ -185,7 +185,7 @@ function beginTurn(request) {
   const logo = el("img");
   logo.src = "/logo.svg";
   logo.alt = "";
-  byline.append(logo, el("strong", "", "Mực Mây"), el("small", "", model));
+  byline.append(logo, el("strong", "", "Helpdesk Agent"), el("small", "", model));
   const message = el("p", "answer waiting", "Đang phân loại câu hỏi…");
   const actions = el("div", "actions");
   row.append(customer, byline, message, actions);

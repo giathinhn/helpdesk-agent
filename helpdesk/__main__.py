@@ -14,7 +14,7 @@ SAMPLES = [
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Helpdesk Agent của tiệm Mực Mây")
+    parser = argparse.ArgumentParser(description="Helpdesk Agent")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("question", nargs="?", help="Câu hỏi của khách")
     group.add_argument("--samples", action="store_true", help="Chạy ba câu hỏi mẫu")

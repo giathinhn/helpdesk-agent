@@ -137,7 +137,7 @@ class Server(ThreadingHTTPServer):
 def serve(port, budget, offline, open_browser):
     with Server(port, budget, offline) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
-        print(f"Mực Mây · {url}  (Ctrl+C để dừng)", flush=True)
+        print(f"Helpdesk Agent · {url}  (Ctrl+C để dừng)", flush=True)
         if open_browser:
             webbrowser.open(url)
         try:

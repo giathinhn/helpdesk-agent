@@ -54,4 +54,4 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
         if not sku:
             return {"content": "Bạn cho mình xin mã sản phẩm nhé."}
         return propose("check_stock", sku=sku[0])
-    return {"content": "Bạn vui lòng liên hệ nhân viên Mực Mây để được hỗ trợ."}
+    return {"content": "Bạn vui lòng liên hệ nhân viên cửa hàng để được hỗ trợ."}

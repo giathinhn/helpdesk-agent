@@ -30,7 +30,7 @@ SCHEMAS = [
     for name, (query, function) in TOOLS.items()
 ]
 
-SYSTEM = """Bạn là nhân viên tiệm văn phòng phẩm Mực Mây. Trả lời ngắn gọn bằng tiếng Việt.
+SYSTEM = """Bạn là Helpdesk Agent, trợ lý của cửa hàng văn phòng phẩm. Trả lời ngắn gọn bằng tiếng Việt.
 Chỉ tra đơn và tồn kho qua tool. Không tự đặt mã, số lượng, ngày giao hay thông tin khác.
 Nếu thiếu mã đơn hoặc mã sản phẩm thì hỏi lại. Nếu khách hỏi tồn kho của món từng mua,
 hãy tra đơn trước, rồi dùng SKU trong kết quả để tra kho. Khi có lỗi, báo lỗi cho khách.
@@ -108,7 +108,7 @@ def run(
                 trace.append(f"Bước {step} · Chặn {name} lặp lại với cùng tham số.")
                 return Result(
                     intent, step, "repeat",
-                    "Tra cứu bị lặp. Vui lòng liên hệ nhân viên Mực Mây để kiểm tra tiếp.", trace,
+                    "Tra cứu bị lặp. Vui lòng liên hệ nhân viên cửa hàng để kiểm tra tiếp.", trace,
                 )
 
             observation = execute(**args)
