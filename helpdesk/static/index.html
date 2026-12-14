@@ -77,6 +77,8 @@
     <section class="panel conversation" aria-label="Trò chuyện">
       <header class="bar">
         <h1><svg><use href="#chat"/></svg>Trò chuyện</h1>
+        <button class="compact" id="quick-data"><svg><use href="#database"/></svg>Dữ liệu</button>
+        <button class="compact" id="quick-log"><svg><use href="#pulse"/></svg>Nhật ký</button>
         <button id="reset"><svg><use href="#plus"/></svg>Chat mới</button>
       </header>
       <div id="history">
@@ -116,6 +118,7 @@
     </section>
     <aside class="panel" id="inspector">
       <div class="bar tabs">
+        <button class="compact" id="back-chat"><svg><use href="#chat"/></svg>Trò chuyện</button>
         <button id="data-tab" aria-pressed="true"><svg><use href="#database"/></svg>Dữ liệu</button>
         <button id="log-tab" aria-pressed="false"><svg><use href="#pulse"/></svg>Nhật ký chạy</button>
         <button id="reload" aria-label="Tải lại dữ liệu" title="Tải lại hai tệp JSON"><svg><use href="#refresh"/></svg></button>

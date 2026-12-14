@@ -45,6 +45,7 @@ function tab(name) {
 }
 
 function setDraft(text) {
+  $("inspector").classList.remove("expanded");
   question.value = text;
   question.focus();
   question.scrollIntoView({block: "nearest"});
@@ -155,6 +156,13 @@ $("dismiss").onclick = () => $("detail").close();
 $("reload").onclick = loadData;
 $("data-tab").onclick = () => tab("data");
 $("log-tab").onclick = () => tab("log");
+function inspect(name) {
+  tab(name);
+  $("inspector").classList.add("expanded");
+}
+$("quick-data").onclick = () => inspect("data");
+$("quick-log").onclick = () => inspect("log");
+$("back-chat").onclick = () => $("inspector").classList.remove("expanded");
 question.oninput = updateControls;
 for (const suggestion of document.querySelectorAll("[data-ask]")) {
   suggestion.onclick = () => setDraft(suggestion.dataset.ask);
@@ -244,7 +252,7 @@ function toolBlock(event, source) {
   return block;
 }
 
-function renderLog() {
+function renderLog(keepDetails = false) {
   const dst = $("log-view");
   const turn = selected;
   if (!turn) {
@@ -254,8 +262,12 @@ function renderLog() {
   const last = turn.result;
   const status = last ? reasons[last.stop] : (turn.error ? "Lỗi" : "Đang chạy");
   const top = el("div", "log-title");
-  top.append(el("strong", "", turn.model),
-    el("span", "badge " + (last?.stop === "final" ? "" : "warning"), status));
+  top.append(el("strong", "", turn.model));
+  if (last) {
+    const time = last.ms < 1000 ? last.ms + " ms" : (last.ms / 1000).toLocaleString("vi", {maximumFractionDigits: 2}) + " giây";
+    top.append(el("small", "", last.steps + "/" + turn.request.budget + " bước · " + time));
+  }
+  top.append(el("span", "badge " + (last?.stop === "final" ? "" : "warning"), status));
   const timeline = el("div", "timeline");
   for (const item of turn.events) {
     if (item.type === "intent") {
@@ -263,15 +275,17 @@ function renderLog() {
       block.append(el("pre", "", JSON.stringify(item.intent, null, 2)));
       timeline.append(block);
     } else if (item.type === "done") {
-      const seconds = (item.ms / 1000).toLocaleString("vi", {maximumFractionDigits: 2});
-      const block = eventBlock("Bước " + item.steps + " · " + status,
-        item.steps + "/" + turn.request.budget + " bước · " + seconds + " giây · " + item.stop);
+      const block = eventBlock("Kết thúc · " + status, "stop_reason · " + item.stop);
       if (item.stop !== "final") block.append(el("p", "", item.answer));
       timeline.append(block);
     } else timeline.append(toolBlock(item, turn.source));
   }
   if (turn.error) timeline.append(eventBlock("Không thể hoàn tất", turn.error));
   if (!last && !turn.error) timeline.append(el("p", "waiting", "Đang chờ " + turn.model + "…"));
+  if (keepDetails) {
+    const old = dst.querySelectorAll("details");
+    timeline.querySelectorAll("details").forEach((d, i) => { d.open = !!old[i]?.open; });
+  }
   dst.replaceChildren(top, el("p", "log-question", turn.request.question), timeline);
 }
 
@@ -318,7 +332,7 @@ $("composer").onsubmit = async event => {
         turn.message.textContent = item.type === "intent" ? "Đang xử lý yêu cầu…"
           : "Đã chạy bước " + item.step + " · " + item.name + "…";
       }
-      if (selected === turn) renderLog();
+      if (selected === turn) renderLog(true);
     });
   } catch (err) {
     turn.error = err.message === "Failed to fetch" ? "Không kết nối được máy chủ. Hãy kiểm tra lại giao diện web." : err.message;
@@ -332,7 +346,7 @@ $("composer").onsubmit = async event => {
     retry.prepend(icon("return"));
     const log = button(turn.result ? "Xem " + turn.result.steps + " bước" : "Xem nhật ký", "inspect", () => {
       showLog(turn);
-      if (matchMedia("(max-width: 790px)").matches) $("inspector").scrollIntoView();
+      if (matchMedia("(max-width: 790px)").matches) inspect("log");
     });
     log.prepend(icon("pulse"));
     turn.actions.append(log, retry);

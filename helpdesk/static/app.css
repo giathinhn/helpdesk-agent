@@ -136,7 +136,8 @@ pre { background: #f4f8f6; padding: 14px; border: 1px solid var(--line); border-
 .waiting::before { content: ""; border: 2px solid #d5eae3; border-top-color: var(--green); border-radius: 100%; width: 13px; height: 13px; animation: spin 1s linear infinite }
 .failure { color: #b34432 }
 .selected .inspect { color: var(--green); font-weight: 600 }
-.log-title { display: flex; justify-content: space-between; align-items: center }
+.log-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px }
+.compact { display: none }
 .log-question { margin: 10px 0 22px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
 .timeline { padding-left: 6px }
 .event { position: relative; padding: 0 0 22px 23px; border-left: 1px solid #c5ded5; overflow-wrap: anywhere }
@@ -185,19 +186,28 @@ details[open] summary { margin-bottom: 7px }
   .top-inner { height: auto; padding-block: 14px; flex-wrap: wrap; gap: 12px }
   .brand { font-size: 21px }
   .brand img { width: 36px }
-  main { display: flex; flex-direction: column; height: auto; padding-block: 14px }
-  .conversation { height: clamp(540px, 78dvh, 720px) }
+  main { display: flex; flex-direction: column; height: calc(100dvh - 69px); min-height: 518px; padding-block: 12px }
+  .panel { flex: 1 }
+  .compact { display: flex; font-size: 14px; color: var(--muted) }
+  #inspector:not(.expanded), main:has(.expanded) .conversation { display: none }
+  .conversation h1 { color: var(--green); font-size: 15px }
   .bar { height: 55px }
-  .mascot { width: 184px }
-  #welcome { padding-block: 16px }
+  .mascot { width: clamp(122px, 24dvh, 222px); margin-bottom: 9px }
+  #welcome { padding-block: 10px }
   .suggestions { gap: 7px; margin-top: 17px }
   .suggestions button { font-size: 14px; padding: 7px 10px; gap: 8px }
   .record > svg { display: block }
-  .scroll { overflow: visible }
+  .tabs { gap: 24px }
+  .tabs button { font-size: 14px }
+  #reset { font-size: 13px; padding-inline: 9px }
+  .hint { margin-top: 7px }
+  footer { padding-block: 4px 10px }
+  .actions, .answer { margin-left: 0 }
 }
 @media (max-width: 575px) {
   :root { --pad: 14px }
   .top-inner, main { padding-inline: 12px }
+  main { height: calc(100dvh - 115px); min-height: 540px }
   .brand span { display: block; font-size: 14px }
   .settings { width: 100%; gap: 8px }
   .picker { font-size: 13px }
@@ -210,7 +220,16 @@ details[open] summary { margin-bottom: 7px }
   .panel { border-radius: 15px }
   .tabs { gap: 16px }
   .tabs button { font-size: 14px; gap: 6px }
+  .bar:not(dialog .bar) { gap: 10px }
+  .compact, .conversation h1, .tabs button { font-size: 13px }
+  .compact svg, .conversation h1 svg, .tabs svg:not(#reload svg) { display: none }
   .record > svg { display: none }
   #composer { padding: 8px 9px 8px 12px }
   textarea { font-size: 16px }
+}
+@media (max-width: 380px) {
+  .bar { padding-inline: 10px }
+  #reset { font-size: 0; gap: 0 }
+  .tabs { justify-content: space-between }
+  .record .unit { display: none }
 }
