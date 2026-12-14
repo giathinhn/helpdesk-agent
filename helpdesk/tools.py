@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, model_validator
 
 from .schema import OrderId, Phone
 
@@ -12,14 +12,22 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 
 class OrderQuery(BaseModel, extra="forbid"):
-    order_id: OrderId
+    order_id: OrderId | None = None
     phone: Phone | None = None
 
+    @model_validator(mode="after")
+    def require_identifier(self):
+        if not self.order_id and not self.phone:
+            raise ValueError("Cần mã đơn hoặc số điện thoại.")
+        return self
 
-def track_order(order_id: str, phone: str | None = None) -> dict:
-    """Tra trạng thái và sản phẩm theo mã đơn. Kiểm tra cả SĐT nếu khách cung cấp."""
+
+def track_order(order_id: str | None = None, phone: str | None = None) -> dict:
+    """Tra trạng thái theo mã đơn, đối chiếu SĐT nếu có. Chỉ có SĐT thì đếm đơn của số đó."""
     query = OrderQuery(order_id=order_id, phone=phone)
     orders = json.loads((DATA / "orders.json").read_text(encoding="utf-8"))
+    if query.order_id is None:
+        return {"count": sum(order["phone"] == query.phone for order in orders.values())}
     order = orders.get(query.order_id)
     if not order or (query.phone and query.phone != order["phone"]):
         return {"error": "Không tìm thấy đơn phù hợp. Vui lòng kiểm tra mã đơn và số điện thoại."}

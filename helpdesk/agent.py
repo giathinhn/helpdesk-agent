@@ -93,7 +93,7 @@ def run(
 
             # Chỉ dùng mã khách gửi hoặc mã sản phẩm vừa nhận từ đơn hàng.
             if name == "track_order":
-                if args["order_id"] != intent.order_id or intent.order_id not in order_ids:
+                if args.get("order_id") != intent.order_id or intent.order_id not in order_ids:
                     return Result(intent, step, "missing_id", "Bạn kiểm tra lại mã đơn giúp mình nhé.", trace)
                 args["phone"] = intent.phone
             elif args["sku"] not in known_skus:
