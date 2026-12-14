@@ -1,0 +1,23 @@
+{
+  "MM1001": {
+    "phone": "0900000001",
+    "status": "Đang giao",
+    "sku": "ST01",
+    "product": "Sổ tay chấm bi A5",
+    "quantity": 2
+  },
+  "MM1002": {
+    "phone": "0900000002",
+    "status": "Đã giao",
+    "sku": "BM03",
+    "product": "Bộ 3 thẻ đánh dấu sách",
+    "quantity": 1
+  },
+  "MM1003": {
+    "phone": "0900000003",
+    "status": "Đang đóng gói",
+    "sku": "BG02",
+    "product": "Bút gel xanh 0,5 mm",
+    "quantity": 4
+  }
+}
