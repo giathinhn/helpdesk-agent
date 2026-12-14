@@ -187,6 +187,94 @@ function beginTurn(request) {
   return {request, model, row, message, actions, events: [], source: data};
 }
 
+function showLog(turn) {
+  selected?.row.classList.remove("selected");
+  selected = turn;
+  turn?.row.classList.add("selected");
+  tab(turn ? "log" : "data");
+  renderLog();
+  $("log-view").scrollTop = 0;
+}
+
+const reasons = {
+  final: "Đã trả lời", repeat: "Chặn lặp", budget: "Hết bước", invalid_tool: "Tool không hợp lệ",
+  invalid_args: "Sai tham số", missing_id: "Thiếu mã đơn", missing_sku: "Thiếu SKU",
+  empty_reply: "Phản hồi trống", unverified: "Chưa xác minh",
+};
+
+function eventBlock(title, subtitle) {
+  const block = el("section", "event");
+  block.append(el("strong", "", title), el("small", "", subtitle));
+  return block;
+}
+
+function jsonBlock(title, object) {
+  const details = el("details");
+  details.append(el("summary", "", title), el("pre", "", JSON.stringify(object, null, 2)));
+  return details;
+}
+
+function toolBlock(event, source) {
+  const order = event.name === "track_order";
+  const id = order ? event.args.order_id : event.args.sku;
+  const block = eventBlock("Bước " + event.step + " · " + (order ? "Tra đơn hàng" : "Tra tồn kho"),
+    event.name + " · " + id);
+  if (event.type === "blocked") {
+    block.append(el("p", "failure", "Đã chặn lần gọi trùng thứ ba trước khi thực thi."));
+  } else {
+    const original = (order ? source.orders : source.inventory)[id];
+    const result = event.result;
+    const info = result.error || (order ? result.status + " · " + result.sku + " × " + result.quantity
+      : result.product + " · " + (result.available === 0 ? "Hết hàng (0)" : "Còn " + result.available));
+    block.append(el("p", "observation", info));
+    if (original) {
+      // Compare the actual tool observation with the file as loaded for this turn.
+      const keys = order ? ["status", "product", "sku", "quantity"] : ["product", "available"];
+      const match = keys.every(key => result[key] === original[key]);
+      if (!result.error) {
+        const status = el("span", "inline comparison" + (match ? "" : " failure"),
+          match ? "Kết quả tool khớp dữ liệu" : "Tool trả dữ liệu khác bản đã tải");
+        if (match) status.prepend(icon("check"));
+        block.append(status);
+      }
+      block.append(jsonBlock("Dữ liệu gốc · " + id, {[id]: original}));
+    } else block.append(el("small", "", "Không có mã này trong dữ liệu đã tải."));
+  }
+  block.append(jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
+  return block;
+}
+
+function renderLog() {
+  const dst = $("log-view");
+  const turn = selected;
+  if (!turn) {
+    dst.replaceChildren(el("p", "explain center", "Gửi một câu hỏi để xem ý định, từng lần gọi tool và lý do dừng."));
+    return;
+  }
+  const last = turn.result;
+  const status = last ? reasons[last.stop] : (turn.error ? "Lỗi" : "Đang chạy");
+  const top = el("div", "log-title");
+  top.append(el("strong", "", turn.model),
+    el("span", "badge " + (last?.stop === "final" ? "" : "warning"), status));
+  const timeline = el("div", "timeline");
+  for (const item of turn.events) {
+    if (item.type === "intent") {
+      const block = eventBlock("Phân loại ý định", "Pydantic · " + item.intent.intent);
+      block.append(el("pre", "", JSON.stringify(item.intent, null, 2)));
+      timeline.append(block);
+    } else if (item.type === "done") {
+      const seconds = (item.ms / 1000).toLocaleString("vi", {maximumFractionDigits: 2});
+      const block = eventBlock("Bước " + item.steps + " · " + status,
+        item.steps + "/" + turn.request.budget + " bước · " + seconds + " giây · " + item.stop);
+      if (item.stop !== "final") block.append(el("p", "", item.answer));
+      timeline.append(block);
+    } else timeline.append(toolBlock(item, turn.source));
+  }
+  if (turn.error) timeline.append(eventBlock("Không thể hoàn tất", turn.error));
+  if (!last && !turn.error) timeline.append(el("p", "waiting", "Đang chờ " + turn.model + "…"));
+  dst.replaceChildren(top, el("p", "log-question", turn.request.question), timeline);
+}
+
 async function streamChat(request, receive) {
   const response = await fetch("/api/chat", {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(request),
@@ -219,6 +307,7 @@ $("composer").onsubmit = async event => {
   question.value = "";
   updateControls();
   const turn = beginTurn(request);
+  showLog(turn);
   try {
     await streamChat(request, item => {
       turn.events.push(item);
@@ -229,17 +318,24 @@ $("composer").onsubmit = async event => {
         turn.message.textContent = item.type === "intent" ? "Đang xử lý yêu cầu…"
           : "Đã chạy bước " + item.step + " · " + item.name + "…";
       }
+      if (selected === turn) renderLog();
     });
   } catch (err) {
     turn.error = err.message === "Failed to fetch" ? "Không kết nối được máy chủ. Hãy kiểm tra lại giao diện web." : err.message;
     turn.message.textContent = turn.error;
     turn.message.classList.add("failure");
+    if (selected === turn) renderLog();
   } finally {
     busy = false;
     turn.message.classList.remove("waiting");
     const retry = button("Dùng lại câu hỏi", "", () => setDraft(request.question));
     retry.prepend(icon("return"));
-    turn.actions.append(retry);
+    const log = button(turn.result ? "Xem " + turn.result.steps + " bước" : "Xem nhật ký", "inspect", () => {
+      showLog(turn);
+      if (matchMedia("(max-width: 790px)").matches) $("inspector").scrollIntoView();
+    });
+    log.prepend(icon("pulse"));
+    turn.actions.append(log, retry);
     $("history").scrollTop = $("history").scrollHeight;
     updateControls();
   }
@@ -256,7 +352,8 @@ $("reset").onclick = () => {
   $("welcome").hidden = false;
   $("filter").value = "";
   renderData();
-  tab("data");
+  showLog(null);
   setDraft("");
 };
+showLog(null);
 loadData();

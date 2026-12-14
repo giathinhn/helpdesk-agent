@@ -135,6 +135,23 @@ pre { background: #f4f8f6; padding: 14px; border: 1px solid var(--line); border-
 .waiting { color: var(--muted); display: flex; align-items: center; gap: 9px }
 .waiting::before { content: ""; border: 2px solid #d5eae3; border-top-color: var(--green); border-radius: 100%; width: 13px; height: 13px; animation: spin 1s linear infinite }
 .failure { color: #b34432 }
+.selected .inspect { color: var(--green); font-weight: 600 }
+.log-title { display: flex; justify-content: space-between; align-items: center }
+.log-question { margin: 10px 0 22px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
+.timeline { padding-left: 6px }
+.event { position: relative; padding: 0 0 22px 23px; border-left: 1px solid #c5ded5; overflow-wrap: anywhere }
+.event:last-child { border-color: transparent; padding-bottom: 0 }
+.event::before { content: ""; width: 9px; height: 9px; border-radius: 50%; position: absolute; left: -7px; top: 5px; border: 2px solid white; box-shadow: 0 0 0 2px #d3efe4; background: var(--green) }
+.event small { display: block; margin: 3px 0 9px }
+.event p { font-size: 14px }
+.event pre { padding: 10px 13px; line-height: 1.5 }
+.observation { font-weight: 600 }
+.comparison { font-size: 13px; color: var(--green); gap: 5px; margin-top: 4px }
+.comparison.failure { color: #ac4904 }
+.comparison svg { width: 15px; height: 15px }
+.event details { margin-top: 7px }
+summary { font-size: 13px; color: #526964 }
+details[open] summary { margin-bottom: 7px }
 @keyframes spin { to { transform: rotate(360deg) } }
 @media (max-height: 825px) {
   .top-inner { height: 66px }
