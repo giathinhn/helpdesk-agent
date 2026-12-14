@@ -21,6 +21,8 @@ ASSETS = {
     "/assistant.png": ("assistant.png", "image/png"),
     "/logo.svg": ("logo.svg", "image/svg+xml"),
 }
+for icon in ("delivery_truck", "check_mark_button", "package", "notebook", "pen", "bookmark"):
+    ASSETS[f"/fluent/{icon}.png"] = (f"fluent/{icon}.png", "image/png")
 
 
 class ChatRequest(BaseModel, extra="forbid", strict=True, str_strip_whitespace=True):

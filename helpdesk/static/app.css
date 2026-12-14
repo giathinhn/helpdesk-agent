@@ -99,10 +99,12 @@ h3 svg { width: 19px }
 .record { width: 100%; gap: 12px; padding: 14px; justify-content: start; text-align: left }
 .record + .record { border-top: 1px solid var(--line) }
 .record .unit { width: 42px; height: 42px; background: #fff6e9 }
-.unit svg.product { width: 32px; height: 32px; stroke: none }
-.unit.ST01 { background: #e5f6ef }
-.unit.BG02 { background: #eaf3ff }
-.unit.BM03 { background: #fbf0ff }
+.record .unit img { width: 75%; height: auto }
+.unit.check_mark_button { background: #e9f9f1 }
+.unit.check_mark_button img { width: 64% }
+.unit.notebook { background: #f3effb }
+.unit.pen { background: #eaf3ff }
+.unit.bookmark { background: #ffeff1 }
 .record-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
 .record-info strong { font-weight: 630; font-size: 14.5px }
 small, .record-info small { font-size: 13px; color: var(--muted); font-weight: 400 }

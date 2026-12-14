@@ -75,11 +75,20 @@ function showItem(type, id) {
   detail((type === "orders" ? "Đơn hàng " : "Sản phẩm ") + id, {[id]: item}, prompt);
 }
 
+const orderIcons = new Map([
+  ["Đang giao", "delivery_truck"], ["Đã giao", "check_mark_button"], ["Đang đóng gói", "package"],
+]);
+const productIcons = new Map([["ST01", "notebook"], ["BG02", "pen"], ["BM03", "bookmark"]]);
+
 function record(type, id, item) {
   const order = type === "orders";
   const row = button("", "record", () => showItem(type, id));
-  const picture = el("span", "unit " + (order ? "" : id));
-  picture.append(icon(order ? "parcel" : (["ST01", "BG02", "BM03"].includes(id) ? id : "parcel"), "product"));
+  const image = (order ? orderIcons.get(item.status) : productIcons.get(id)) || "package";
+  const picture = el("span", "unit " + image);
+  const thumbnail = el("img");
+  thumbnail.src = "/fluent/" + image + ".png";
+  thumbnail.alt = "";
+  picture.append(thumbnail);
   const info = el("span", "record-info");
   info.append(el("strong", "", order ? id : item.product),
     el("small", "", order ? item.product + " × " + item.quantity : id));

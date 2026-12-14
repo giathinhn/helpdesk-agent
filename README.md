@@ -118,3 +118,7 @@ python -X utf8 -m helpdesk --offline --budget 1 "Món trong đơn MM1002 còn h�
 ```
 
 Các [kiểm thử vòng lặp](tests/test_agent.py) mô phỏng trường hợp mô hình đòi tra liên tục cùng một đơn, lặp xen kẽ hai tool và tra ba mã sản phẩm khác nhau.
+
+## Hình ảnh
+
+Hình [trợ lý đeo tai nghe](helpdesk/static/assistant.png) được tạo bằng ImageGen. Các biểu tượng 3D trong bảng đơn hàng và tồn kho lấy từ [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets), theo [giấy phép MIT](helpdesk/static/fluent/LICENSE). Tất cả hình ảnh đều nằm trong repo.
