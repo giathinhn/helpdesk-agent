@@ -38,13 +38,19 @@ Chế độ `--offline` mô phỏng quyết định của mô hình bằng từ 
 python -X utf8 -m helpdesk --offline "Món trong đơn MM1002 còn hàng không?"
 ```
 
-Để chạy với **Qwen-27B trên FIT-AI**, đặt biến môi trường `FITAI_API_KEY` rồi bỏ `--offline`. Ví dụ dưới đây dùng PowerShell 7 để nhập khóa ẩn trong phiên hiện tại. Chỉ dùng dữ liệu giả vì câu hỏi và kết quả tra cứu sẽ được gửi đến FIT-AI.
+### Chạy với Qwen-27B trên FIT-AI
+
+Tạo hoặc mở tệp `.env` cùng thư mục với `README.md`. Dán khóa của bạn ngay sau dấu `=` rồi lưu tệp.
+
+```dotenv
+FITAI_API_KEY=
+```
+
+Ứng dụng tự đọc `.env` mỗi lần chạy. Nếu đã đặt biến môi trường `FITAI_API_KEY` trong Terminal, ứng dụng ưu tiên giá trị đó. Git bỏ qua `.env` vì tệp chứa khóa riêng. Chỉ dùng dữ liệu giả vì câu hỏi và kết quả tra cứu sẽ được gửi đến FIT-AI.
 
 ```powershell
-$env:FITAI_API_KEY = Read-Host -MaskInput "FIT-AI API key"
 python -X utf8 -m helpdesk "Đơn MM1001, số 0900 000 001 giao đến đâu rồi?"
 python -X utf8 -m helpdesk --samples --output runs/buoi1.txt
-Remove-Item Env:FITAI_API_KEY
 ```
 
 Lệnh `--samples` lần lượt chạy ba câu hỏi. Tùy chọn `--output` ghi đè tệp chỉ định sau khi chạy xong. Để thử cả ba câu mà vẫn giữ nguyên bản nộp, dùng `python -X utf8 -m helpdesk --offline --samples`.

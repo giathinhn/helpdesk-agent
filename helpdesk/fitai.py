@@ -2,19 +2,24 @@
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
+from dotenv import dotenv_values
 from openai import APIConnectionError, APIStatusError, OpenAI
 
+ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 BASE_URL = "https://api-fit.hcmus.edu.vn/v1"
 MODEL = "Qwen-27B"
 
 
 @lru_cache(maxsize=1)
 def client() -> OpenAI:
-    key = os.environ.get("FITAI_API_KEY")
-    if not key:
-        raise RuntimeError("Thiếu biến môi trường FITAI_API_KEY.")
-    return OpenAI(base_url=BASE_URL, api_key=key, timeout=90, max_retries=0)
+    key = os.getenv("FITAI_API_KEY") or dotenv_values(
+        ENV_FILE, encoding="utf-8-sig", interpolate=False
+    ).get("FITAI_API_KEY")
+    if not key or not key.strip():
+        raise RuntimeError("Hãy điền FITAI_API_KEY vào tệp .env ở thư mục gốc hoặc đặt biến môi trường này.")
+    return OpenAI(base_url=BASE_URL, api_key=key.strip(), timeout=90, max_retries=0)
 
 
 def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
