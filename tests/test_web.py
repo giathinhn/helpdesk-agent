@@ -1,0 +1,65 @@
+import json
+import unittest
+from http.client import HTTPConnection
+from threading import Thread
+from unittest.mock import patch
+
+from helpdesk import fitai
+from helpdesk.web import Server
+
+
+class WebTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = Server(0, offline=True)
+        thread = Thread(target=cls.server.serve_forever, daemon=True)
+        thread.start()
+        cls.addClassCleanup(cls.server.server_close)
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def request(self, path, obj=None, **headers):
+        conn = HTTPConnection(*self.server.server_address, timeout=5)
+        self.addCleanup(conn.close)
+        if obj is None:
+            conn.request("GET", path, headers=headers)
+        else:
+            headers.setdefault("Content-Type", "application/json")
+            conn.request("POST", path, json.dumps(obj), headers)
+        r = conn.getresponse()
+        return r.status, r.read().decode()
+
+    def chat(self, **changes):
+        params = dict(question="Món trong đơn MM1002 còn không?", budget=8, mode="offline")
+        status, text = self.request("/api/chat", {**params, **changes})
+        self.assertEqual(status, 200)
+        return [json.loads(line) for line in text.splitlines()]
+
+    def test_local_data_only(self):
+        status, text = self.request("/api/data")
+        self.assertEqual(status, 200)
+        data = json.loads(text)
+        self.assertEqual(data["orders"]["MM1002"]["sku"], "BM03")
+        self.assertEqual(data["inventory"]["BM03"]["available"], 0)
+        self.assertEqual(data["mode"], "offline")
+        for path in ("/.env", "/../.env", "/helpdesk/fitai.py", "/.git/config"):
+            self.assertEqual(self.request(path)[0], 404)
+
+    def test_events_and_budget(self):
+        events = self.chat()
+        self.assertEqual([e["type"] for e in events], ["intent", "tool", "tool", "done"])
+        self.assertEqual(events[1]["result"]["sku"], events[2]["args"]["sku"])
+        self.assertEqual(events[3]["stop"], "final")
+        self.assertEqual(self.chat(budget=1)[-1]["stop"], "budget")
+        self.assertIn("error", self.chat(question="Tra đơn MM9999")[1]["result"])
+
+    @patch.object(fitai, "chat")
+    def test_invalid_requests_never_call_fitai(self, chat):
+        good = dict(question="MM1001", budget=8, mode="offline")
+        for changes in ({"question": " "}, {"budget": 0}, {"budget": True},
+                        {"budget": 17}, {"mode": "x"}, {"extra": 1}):
+            self.assertEqual(self.request("/api/chat", {**good, **changes})[0], 400)
+        self.assertEqual(self.request("/api/chat", {**good, "mode": "fitai"})[0], 403)
+        self.assertEqual(self.request("/api/chat", good, Origin="https://example.org")[0], 403)
+        self.assertEqual(self.request("/api/chat", good, Host="example.org")[0], 403)
+        self.assertEqual(self.request("/api/chat", good, **{"Content-Type": "text/plain"})[0], 415)
+        chat.assert_not_called()
