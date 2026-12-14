@@ -36,7 +36,21 @@ class AgentTests(unittest.TestCase):
     def test_ask_for_missing_code(self):
         result = run("Đơn của mình đến đâu rồi?", chat=offline.chat)
         self.assertIn("mã đơn", result.answer)
+        self.assertIn("MM1001", result.answer)
+        self.assertNotIn("điện thoại", result.answer)
         self.assertEqual(result.trace, [])
+
+    def test_internal_json_is_not_a_customer_message(self):
+        for prefix in (ORDER["content"], "```json\n" + ORDER["content"] + "\n```"):
+            chat = Mock(side_effect=[ORDER, TRACK, {"content": prefix + "\n\nĐơn đã giao."}])
+            result = run("Tra đơn MM1002", chat=chat)
+            self.assertEqual(result.answer, "Đơn đã giao.")
+            self.assertNotIn(ORDER["content"], chat.call_args.args[0][0]["content"])
+
+    def test_only_json_is_not_a_valid_answer(self):
+        result = run("Tra đơn MM1002", chat=Mock(side_effect=[ORDER, TRACK, ORDER]))
+        self.assertEqual(result.stop_reason, "empty_reply")
+        self.assertNotIn("intent", result.answer)
 
     def test_order_then_inventory(self):
         chat = Mock(side_effect=[

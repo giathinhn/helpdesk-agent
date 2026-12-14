@@ -31,10 +31,23 @@ SCHEMAS = [
 ]
 
 SYSTEM = """Bạn là Helpdesk Agent, trợ lý của cửa hàng văn phòng phẩm. Trả lời ngắn gọn bằng tiếng Việt.
+Chỉ viết lời nhắn cho khách. Không đưa JSON, nhãn phân loại, tên tool hay nhật ký vào câu trả lời.
 Chỉ tra đơn và tồn kho qua tool. Không tự đặt mã, số lượng, ngày giao hay thông tin khác.
-Nếu thiếu mã đơn hoặc mã sản phẩm thì hỏi lại. Nếu khách hỏi tồn kho của món từng mua,
+Để tra trạng thái, cần mã đơn gồm MM và 4 chữ số, ví dụ MM1001. Số điện thoại chỉ để đối chiếu.
+Nếu thiếu mã sản phẩm thì hỏi lại. Nếu khách hỏi tồn kho của món từng mua,
 hãy tra đơn trước, rồi dùng SKU trong kết quả để tra kho. Khi có lỗi, báo lỗi cho khách.
 Với yêu cầu thay đổi đơn hoặc đổi trả, hướng dẫn liên hệ nhân viên. Không hứa đã thực hiện."""
+
+ASK_ORDER = "Bạn cho mình xin mã đơn gồm MM và 4 chữ số (ví dụ MM1001) để kiểm tra trạng thái nhé."
+
+
+def customer_answer(content: str) -> str:
+    """Giữ phần văn bản nếu mô hình lặp lại JSON phân loại hoặc kết quả tool."""
+    text = re.sub(r"```(?:json)?\s*[\[{].*?```", "", content, flags=re.I | re.S)
+    text = re.sub(r'\{\s*"[^"]+"\s*:[^{}]*\}', "", text).strip()
+    if "{" in text or "}" in text:
+        return ""
+    return text
 
 
 @dataclass
@@ -57,13 +70,15 @@ def run(
     if on_event:
         on_event({"type": "intent", "intent": intent.model_dump()})
     messages = [
-        {"role": "system", "content": SYSTEM + "\nPhân loại: " + intent.model_dump_json()},
+        {"role": "system", "content": SYSTEM},
         {"role": "user", "content": question},
     ]
     trace = []
     recent_calls = deque(maxlen=WINDOW)
     known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
     order_ids = set(re.findall(r"\bMM[0-9]{4}\b", question.upper()))
+    if intent.intent == "order_status" and not order_ids:
+        return Result(intent, 1, "missing_id", ASK_ORDER, trace)
     needs_lookup = (intent.intent == "order_status" and bool(order_ids)) or (
         intent.intent == "stock" and bool(known_skus)
     )
@@ -72,7 +87,7 @@ def run(
         reply = chat(messages, SCHEMAS)
         calls = reply.get("tool_calls") or []
         if not calls:
-            answer = (reply.get("content") or "").strip()
+            answer = customer_answer(reply.get("content") or "")
             if needs_lookup and not trace:
                 return Result(intent, step, "unverified", "Chưa tra được dữ liệu để xác nhận.", trace)
             if not answer:
@@ -94,7 +109,7 @@ def run(
             # Chỉ dùng mã khách gửi hoặc mã sản phẩm vừa nhận từ đơn hàng.
             if name == "track_order":
                 if args.get("order_id") != intent.order_id or intent.order_id not in order_ids:
-                    return Result(intent, step, "missing_id", "Bạn kiểm tra lại mã đơn giúp mình nhé.", trace)
+                    return Result(intent, step, "missing_id", ASK_ORDER, trace)
                 args["phone"] = intent.phone
             elif args["sku"] not in known_skus:
                 return Result(intent, step, "missing_sku", "Bạn cho mình xin mã sản phẩm nhé.", trace)
