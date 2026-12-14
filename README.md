@@ -2,7 +2,7 @@
 
 **Lab Buổi 1** — Mực Mây là một tiệm văn phòng phẩm trực tuyến hư cấu, chuyên bán sổ tay, bút và phụ kiện đọc sách. Mọi mã đơn, số điện thoại và số lượng hàng trong bài đều là dữ liệu giả.
 
-[Xem ba câu hỏi đã chạy với Qwen-27B](runs/buoi1.txt) · [Xem vòng lặp](helpdesk/agent.py) · [Xem kiểm thử](tests/)
+[Mở giao diện web](#giao-diện-web) · [Ba câu hỏi đã chạy với Qwen-27B](runs/buoi1.txt) · [Vòng lặp](helpdesk/agent.py) · [Kiểm thử](tests/)
 
 ## Năm loại yêu cầu thường gặp
 
@@ -30,7 +30,28 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-## Chạy thử
+## Giao diện web
+
+Sau khi cài đặt, trên Windows bạn có thể nhấp đúp [run-ui.cmd](run-ui.cmd). Hoặc chạy lệnh sau từ thư mục gốc để mở trình duyệt.
+
+```shell
+python -X utf8 -m helpdesk --ui --open
+```
+
+Giao diện chạy cục bộ ở [127.0.0.1:8765](http://127.0.0.1:8765/). Giữ cửa sổ lệnh mở khi dùng và nhấn Ctrl+C để dừng. Nếu cổng đang bận, thêm `--port 8766`. Chạy với `--ui --offline` để tắt hẳn kết nối FIT-AI.
+
+Giao diện chọn **FIT-AI · Qwen-27B** khi tìm thấy khóa trong môi trường hoặc tệp `.env`. Nếu thiếu khóa, giao diện dùng **Mô phỏng offline**. Chọn chế độ trước khi gửi. Chỉ dùng dữ liệu giả vì ở chế độ FIT-AI, câu hỏi và kết quả tra cứu được gửi đến mô hình.
+
+### Cách kiểm tra agent
+
+1. Trong **Dữ liệu**, tìm mã đơn, số điện thoại hoặc tên sản phẩm. Chọn một dòng để xem JSON và bấm **Điền câu hỏi**. Bạn có thể sửa câu trước khi gửi.
+2. Trong **Trò chuyện**, thử câu hỏi mua lại món trong đơn `MM1002` rồi nhấn Enter. Với ngân sách 8 bước, kết quả mong đợi là đơn có sản phẩm `BM03` và kho còn 0.
+3. Mở **Nhật ký chạy** hoặc bấm **Xem 3 bước** bên dưới câu trả lời. Kiểm tra ý định, tham số, kết quả của `track_order` và `check_stock`, thời gian và lý do dừng. Dấu tích xác nhận các trường mà tool trả về khớp với bản dữ liệu đã tải. Hãy đối chiếu cả câu trả lời của mô hình với kết quả đó.
+4. Chọn **1 bước**, bấm **Dùng lại câu hỏi** rồi gửi. Agent sẽ dừng sau lượt tra đơn với lý do `budget`. Thử thêm một số điện thoại sai hoặc mã sản phẩm không tồn tại để kiểm tra cách báo lỗi.
+
+Nút tải lại trong **Dữ liệu** đọc lại hai tệp JSON nếu bạn sửa chúng trên máy. Mỗi lượt chạy có nhật ký riêng. Lịch sử chỉ nằm trong tab hiện tại, mỗi câu hỏi được xử lý độc lập. **Chat mới** hoặc tải lại trang sẽ xóa lịch sử hiển thị.
+
+## Chạy từ dòng lệnh
 
 Chế độ `--offline` mô phỏng quyết định của mô hình bằng từ khóa, dùng cùng vòng lặp và hai tool thật trên dữ liệu giả. Chế độ này và các kiểm thử đều chạy được khi không có khóa API.
 
