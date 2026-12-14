@@ -2,6 +2,8 @@
 
 **Lab Buổi 1** — Mực Mây là một tiệm văn phòng phẩm trực tuyến hư cấu, chuyên bán sổ tay, bút và phụ kiện đọc sách. Mọi mã đơn, số điện thoại và số lượng hàng trong bài đều là dữ liệu giả.
 
+[Xem ba câu hỏi đã chạy với Qwen-27B](runs/buoi1.txt) · [Xem vòng lặp](helpdesk/agent.py) · [Xem kiểm thử](tests/)
+
 ## Năm loại yêu cầu thường gặp
 
 | Yêu cầu | Ví dụ khách gửi | Ý định |
@@ -21,7 +23,7 @@ Dùng Python 3.10 trở lên. Chạy các lệnh sau trong thư mục gốc củ
 ```shell
 python -m venv .venv
 # PowerShell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 # macOS hoặc Linux
 # source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -41,8 +43,19 @@ python -X utf8 -m helpdesk --offline "Món trong đơn MM1002 còn hàng không?
 ```powershell
 $env:FITAI_API_KEY = Read-Host -MaskInput "FIT-AI API key"
 python -X utf8 -m helpdesk "Đơn MM1001, số 0900 000 001 giao đến đâu rồi?"
+python -X utf8 -m helpdesk --samples --output runs/buoi1.txt
 Remove-Item Env:FITAI_API_KEY
 ```
+
+Lệnh `--samples` lần lượt chạy ba câu hỏi. Tùy chọn `--output` ghi đè tệp chỉ định sau khi chạy xong. Để thử cả ba câu mà vẫn giữ nguyên bản nộp, dùng `python -X utf8 -m helpdesk --offline --samples`.
+
+## Kết quả Buổi 1
+
+| Câu hỏi | Tool theo thứ tự thực thi | Kết quả đã đối chiếu | Số bước |
+| --- | --- | --- | --- |
+| Đơn MM1001 giao đến đâu rồi? | `track_order` | Đang giao | 2 |
+| Bút gel BG02 còn bao nhiêu? | `check_stock` | Còn 8 cây | 2 |
+| Sản phẩm trong đơn MM1002 còn hàng không? | `track_order` → `check_stock` | Bộ 3 thẻ đánh dấu sách BM03 đã hết hàng | 3 |
 
 ## Phân loại ý định
 

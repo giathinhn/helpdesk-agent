@@ -1,0 +1,28 @@
+Mô hình: Qwen-27B
+
+Khách: Đơn MM1001 của mình, số điện thoại 0900 000 001, giao đến đâu rồi?
+Phân loại: {"intent":"order_status","order_id":"MM1001","phone":"0900000001"}
+Bước 1 · track_order({"order_id": "MM1001", "phone": "0900000001"}) → {"order_id": "MM1001", "status": "Đang giao", "sku": "ST01", "product": "Sổ tay chấm bi A5", "quantity": 2}
+Trả lời: Đơn MM1001 của bạn đang ở trạng thái **Đang giao**.
+
+Chi tiết đơn:
+- Sản phẩm: Sổ tay chấm bi A5 (SKU: ST01)
+- Số lượng: 2
+
+Bạn cần hỗ trợ gì thêm không?
+Dừng: final · 2/8 bước
+
+Khách: Shop còn bao nhiêu bút gel xanh mã BG02?
+Phân loại: {"intent":"stock","order_id":null,"phone":null}
+Bước 1 · check_stock({"sku": "BG02"}) → {"sku": "BG02", "product": "Bút gel xanh 0,5 mm", "available": 8}
+Trả lời: Bút gel xanh 0,5 mm (BG02) còn 8 cây.
+Dừng: final · 2/8 bước
+
+Khách: Mình muốn mua lại sản phẩm trong đơn MM1002. Đó là sản phẩm gì và còn hàng không?
+Phân loại: {"intent":"stock","order_id":"MM1002","phone":null}
+Bước 1 · track_order({"order_id": "MM1002", "phone": null}) → {"order_id": "MM1002", "status": "Đã giao", "sku": "BM03", "product": "Bộ 3 thẻ đánh dấu sách", "quantity": 1}
+Bước 2 · check_stock({"sku": "BM03"}) → {"sku": "BM03", "product": "Bộ 3 thẻ đánh dấu sách", "available": 0}
+Trả lời: Đơn MM1002 gồm: **Bộ 3 thẻ đánh dấu sách** (SKU BM03), số lượng 1, trạng thái đã giao.
+
+Hiện sản phẩm này **hết hàng** (còn 0). Bạn vui lòng quay lại sau hoặc liên hệ nhân viên để được hỗ trợ thêm.
+Dừng: final · 3/8 bước
