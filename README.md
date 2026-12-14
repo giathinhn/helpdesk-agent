@@ -37,3 +37,12 @@ Hàm `classify` nhận JSON từ mô hình và kiểm tra bằng [schema Pydanti
 ```
 
 Mã đơn có dạng `MM` kèm bốn chữ số. Số điện thoại được lưu dạng chuỗi để giữ số 0 đầu. Trường `order_id` hoặc `phone` bị thiếu có giá trị `null`.
+
+## Hai tool chỉ đọc
+
+| Tool | Nguồn dữ liệu | Kết quả |
+| --- | --- | --- |
+| `track_order(order_id, phone=None)` | [orders.json](data/orders.json) | Trạng thái đơn, mã sản phẩm, tên và số lượng đã mua. Nếu khách cung cấp số điện thoại, tool đối chiếu trước khi trả kết quả. |
+| `check_stock(sku)` | [inventory.json](data/inventory.json) | Số lượng còn bán. `available = 0` nghĩa là hết hàng. Mã không tồn tại sẽ trả về lỗi. |
+
+Mỗi đơn mẫu có một loại sản phẩm. Số lượng đã mua trong đơn khác với số lượng còn bán trong kho. Khi khách muốn mua lại món cũ, agent có thể lấy mã sản phẩm từ đơn rồi tra kho.
