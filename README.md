@@ -28,9 +28,25 @@ python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
+## Chạy thử
+
+Chế độ `--offline` mô phỏng quyết định của mô hình bằng từ khóa, dùng cùng vòng lặp và hai tool thật trên dữ liệu giả. Chế độ này và các kiểm thử đều chạy được khi không có khóa API.
+
+```shell
+python -X utf8 -m helpdesk --offline "Món trong đơn MM1002 còn hàng không?"
+```
+
+Để chạy với **Qwen-27B trên FIT-AI**, đặt biến môi trường `FITAI_API_KEY` rồi bỏ `--offline`. Ví dụ dưới đây dùng PowerShell 7 để nhập khóa ẩn trong phiên hiện tại. Chỉ dùng dữ liệu giả vì câu hỏi và kết quả tra cứu sẽ được gửi đến FIT-AI.
+
+```powershell
+$env:FITAI_API_KEY = Read-Host -MaskInput "FIT-AI API key"
+python -X utf8 -m helpdesk "Đơn MM1001, số 0900 000 001 giao đến đâu rồi?"
+Remove-Item Env:FITAI_API_KEY
+```
+
 ## Phân loại ý định
 
-Hàm `classify` nhận JSON từ mô hình và kiểm tra bằng [schema Pydantic](helpdesk/schema.py). Ví dụ với “Đơn MM1001, số 0900 000 001 giao đến đâu rồi?”.
+Hàm `classify` nhận JSON từ mô hình và kiểm tra bằng [schema Pydantic](helpdesk/schema.py). Với câu hỏi về đơn MM1001 ở trên, kết quả có dạng sau.
 
 ```json
 {"intent": "order_status", "order_id": "MM1001", "phone": "0900000001"}
@@ -46,3 +62,16 @@ Mã đơn có dạng `MM` kèm bốn chữ số. Số điện thoại được l
 | `check_stock(sku)` | [inventory.json](data/inventory.json) | Số lượng còn bán. `available = 0` nghĩa là hết hàng. Mã không tồn tại sẽ trả về lỗi. |
 
 Mỗi đơn mẫu có một loại sản phẩm. Số lượng đã mua trong đơn khác với số lượng còn bán trong kho. Khi khách muốn mua lại món cũ, agent có thể lấy mã sản phẩm từ đơn rồi tra kho.
+
+## Vòng lặp và điều kiện dừng
+
+Theo demo `s1_03_agent_loop.py` (Buổi 1, trang 63), [vòng lặp](helpdesk/agent.py) cho mô hình chọn tool hoặc trả lời. Ứng dụng kiểm tra tên tool và tham số, chạy tool, rồi gửi kết quả kèm `tool_call_id` cho mô hình ở bước tiếp theo.
+
+- `final` — Mô hình trả lời mà không yêu cầu gọi thêm tool.
+- `budget` — Mỗi lượt gọi mô hình trong vòng lặp tính một bước, kể cả lượt trả lời. Mặc định có 8 bước, ngoài một lượt phân loại ban đầu. Khi hết bước, agent giữ kết quả đã tra và báo cần nhân viên hỗ trợ.
+
+Để thử dừng giữa chừng, giới hạn ngân sách ở một bước. Agent sẽ tra được đơn nhưng chưa kịp tra kho.
+
+```shell
+python -X utf8 -m helpdesk --offline --budget 1 "Món trong đơn MM1002 còn hàng không?"
+```
