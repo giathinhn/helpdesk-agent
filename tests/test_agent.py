@@ -47,6 +47,30 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(len(result.trace), 1)
         self.assertEqual(chat.call_count, 2)  # Một lần phân loại, một bước trong vòng lặp.
 
+    def test_third_equivalent_call_is_blocked_before_execution(self):
+        repeat = tool_call("track_order", order_id="mm1002")
+        repeat["tool_calls"][0]["id"] = "another_id"
+        chat = Mock(side_effect=[ORDER, TRACK, TRACK, repeat])
+        result = run("Tra đơn MM1002", chat=chat, budget=8)
+        self.assertEqual((result.steps, result.stop_reason), (3, "repeat"))
+        messages = chat.call_args.args[0]
+        self.assertEqual(sum(m["role"] == "tool" for m in messages), 2)
+
+    def test_interleaved_repetition(self):
+        stock = tool_call("check_stock", sku="BM03")
+        chat = Mock(side_effect=[ORDER, TRACK, stock, TRACK, stock, TRACK])
+        result = run("Món trong đơn MM1002 còn không?", chat=chat)
+        self.assertEqual((result.steps, result.stop_reason), (5, "repeat"))
+
+    def test_different_skus_do_not_trigger_repetition(self):
+        chat = Mock(side_effect=[
+            {"content": '{"intent":"stock"}'},
+            tool_call("check_stock", sku="BM03"), tool_call("check_stock", sku="ST01"),
+            tool_call("check_stock", sku="BG02"), {"content": "BM03 đã hết."},
+        ])
+        result = run("Tra kho BM03, ST01, BG02", chat=chat)
+        self.assertEqual((result.steps, result.stop_reason), (4, "final"))
+
     def test_invalid_budget_makes_no_api_call(self):
         chat = Mock()
         with self.assertRaises(ValueError):

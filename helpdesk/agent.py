@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import deque
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -9,6 +10,9 @@ from pydantic import ValidationError
 from . import fitai
 from .schema import Intent, classify
 from .tools import OrderQuery, StockQuery, check_stock, track_order
+
+WINDOW = 5
+REPEAT_LIMIT = 3
 
 TOOLS = {
     "track_order": (OrderQuery, track_order),
@@ -51,6 +55,7 @@ def run(question: str, *, budget: int = 8, chat=fitai.chat) -> Result:
         {"role": "user", "content": question},
     ]
     trace = []
+    recent_calls = deque(maxlen=WINDOW)
     known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
     order_ids = set(re.findall(r"\bMM[0-9]{4}\b", question.upper()))
     needs_lookup = (intent.intent == "order_status" and bool(order_ids)) or (
@@ -87,6 +92,16 @@ def run(question: str, *, budget: int = 8, chat=fitai.chat) -> Result:
                 args["phone"] = intent.phone
             elif args["sku"] not in known_skus:
                 return Result(intent, step, "missing_sku", "Bạn cho mình xin mã sản phẩm nhé.", trace)
+
+            # s1_04: so sánh hành động đã chuẩn hóa, bỏ qua ID của lời gọi.
+            signature = (name, json.dumps(args, sort_keys=True))
+            recent_calls.append(signature)
+            if recent_calls.count(signature) >= REPEAT_LIMIT:
+                trace.append(f"Bước {step} · Chặn {name} lặp lại với cùng tham số.")
+                return Result(
+                    intent, step, "repeat",
+                    "Tra cứu bị lặp. Vui lòng liên hệ nhân viên Mực Mây để kiểm tra tiếp.", trace,
+                )
 
             observation = execute(**args)
             if "sku" in observation:

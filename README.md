@@ -69,9 +69,12 @@ Theo demo `s1_03_agent_loop.py` (Buổi 1, trang 63), [vòng lặp](helpdesk/age
 
 - `final` — Mô hình trả lời mà không yêu cầu gọi thêm tool.
 - `budget` — Mỗi lượt gọi mô hình trong vòng lặp tính một bước, kể cả lượt trả lời. Mặc định có 8 bước, ngoài một lượt phân loại ban đầu. Khi hết bước, agent giữ kết quả đã tra và báo cần nhân viên hỗ trợ.
+- `repeat` — Theo `s1_04_stop_conditions.py` (trang 74–75), ứng dụng so sánh tên tool và tham số đã chuẩn hóa. Lần đề xuất thứ ba trong 5 lời gọi gần nhất bị chặn trước khi chạy, kể cả khi có lời gọi khác xen giữa. Agent báo cần nhân viên kiểm tra.
 
 Để thử dừng giữa chừng, giới hạn ngân sách ở một bước. Agent sẽ tra được đơn nhưng chưa kịp tra kho.
 
 ```shell
 python -X utf8 -m helpdesk --offline --budget 1 "Món trong đơn MM1002 còn hàng không?"
 ```
+
+Các [kiểm thử vòng lặp](tests/test_agent.py) mô phỏng trường hợp mô hình đòi tra liên tục cùng một đơn, lặp xen kẽ hai tool và tra ba mã sản phẩm khác nhau.
