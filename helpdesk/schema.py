@@ -23,10 +23,35 @@ def plain_text(text: str) -> str:
 def asks_order_count(text: str) -> bool:
     return bool(re.search(
         r"\b(?:(?:bao nhieu|may|so luong|tong so|dem)(?: cai)? don\b"
+        r"|(?:bao nhieu|may) (?:don )?hang da dat\b"
+        r"|don(?: hang)? (?:da giao|dang giao|dang dong goi) (?:la |co )?bao nhieu\b"
         r"|dem (?:giup |cho )?(?:toi |minh )?(?:cac )?don\b"
         r"|don hang (?:cua (?:toi|minh) )?(?:la |co )?bao nhieu\s*[?!.]*$)",
         plain_text(text),
     ))
+
+
+OrderStatus = Literal["Đang giao", "Đã giao", "Đang đóng gói", "Đã hủy"]
+
+
+def status_filters(question: str) -> list[OrderStatus]:
+    text = plain_text(question)
+    patterns = {
+        "Đang giao": r"dang (?:duoc )?(?:giao|van chuyen)|dang tren duong",
+        "Đã giao": r"da (?:duoc )?(?:giao|nhan)|giao thanh cong|giao xong",
+        "Đang đóng gói": r"(?:dang )?dong goi|dang chuan bi",
+        "Đã hủy": r"da (?:bi )?huy",
+    }
+    return [label for label, pattern in patterns.items() if re.search(rf"\b(?:{pattern})\b", text)]
+
+
+def unsupported_filter(question: str) -> str | None:
+    text = plain_text(question)
+    if re.search(r"\b(?:hom nay|hom qua|ngay|tuan|thang|nam nay|nam truoc|gan day|quy|20\d\d)\b|\d+/\d+", text):
+        return "Dữ liệu đơn hàng chưa có ngày đặt nên mình chưa thể lọc theo thời gian."
+    if len(status_filters(question)) > 1 or re.search(r"\b(?:chua|khong tinh|ngoai tru|tru don|cho giao|cho xac nhan)\b", text):
+        return "Bạn chọn một trạng thái để tra nhé (đang đóng gói, đang giao, đã giao hoặc đã hủy)."
+    return None
 
 
 def single_phone(text: str) -> str | None:
@@ -70,7 +95,7 @@ def classify(question: str, chat) -> Intent:
     candidate = json.loads(reply["content"])
     if isinstance(candidate, dict):
         label = candidate.get("intent")
-        if label == "order_count" or (label in ("order_status", "other") and asks_order_count(question)):
+        if label == "order_count" or asks_order_count(question):
             return Intent(intent="order_count", phone=single_phone(question))
         if label == "order_status" and not re.search(r"\bMM[0-9]{4}\b", question, re.I):
             candidate["order_id"] = None

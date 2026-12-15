@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from . import fitai
-from .schema import Intent, classify, plain_text, single_phone
+from .schema import Intent, classify, plain_text, single_phone, status_filters, unsupported_filter
 from .tools import OrderQuery, StockQuery, check_stock, track_order
 
 WINDOW = 5
@@ -102,9 +102,14 @@ def run(
         trace.append(f"Bước {step} · {name}({json.dumps(args, ensure_ascii=False)}) → {content}")
         return observation
 
-    if intent.intent == "order_count" and not intent.phone:
-        prompt = RETRY_PHONE if re.search(r"\b[0-9]{3}", question) else ASK_PHONE
-        return Result(intent, 1, "missing_phone", prompt, trace)
+    if intent.intent == "order_count":
+        problem = unsupported_filter(question)
+        if problem:
+            return Result(intent, 1, "unsupported_filter", problem, trace)
+        filters = status_filters(question)
+        if not intent.phone:
+            prompt = RETRY_PHONE if re.search(r"\b[0-9]{3}", question) else ASK_PHONE
+            return Result(intent, 1, "missing_phone", prompt, trace)
 
     recent_calls = deque(maxlen=WINDOW)
     known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
@@ -120,10 +125,15 @@ def run(
         # Việc đếm chỉ cần một lần tra và một câu trả lời trực tiếp từ kết quả.
         if intent.intent == "order_count":
             if count is None:
-                count = run_tool("track_order", {"phone": intent.phone}, step)["count"]
+                query = {"phone": intent.phone}
+                if filters:
+                    query["status"] = filters[0]
+                count = run_tool("track_order", query, step)["count"]
                 continue
             answer = (f"Bạn có {count} đơn hàng với số điện thoại này." if count
                       else "Mình chưa tìm thấy đơn hàng nào với số điện thoại này.")
+            if filters:
+                answer = f"Bạn có {count} đơn hàng {filters[0].lower()} với số điện thoại này."
             return Result(intent, step, "final", answer, trace)
 
         reply = chat(messages, SCHEMAS)

@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints, model_validator
 
-from .schema import OrderId, Phone
+from .schema import OrderId, OrderStatus, Phone
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -22,12 +22,16 @@ class OrderQuery(BaseModel, extra="forbid"):
         return self
 
 
-def track_order(order_id: str | None = None, phone: str | None = None) -> dict:
+def track_order(order_id: str | None = None, phone: str | None = None, *,
+                status: OrderStatus | None = None) -> dict:
     """Tra trạng thái theo mã đơn, đối chiếu SĐT nếu có. Chỉ có SĐT thì đếm đơn của số đó."""
     query = OrderQuery(order_id=order_id, phone=phone)
     orders = json.loads((DATA / "orders.json").read_text(encoding="utf-8"))
     if query.order_id is None:
-        return {"count": sum(order["phone"] == query.phone for order in orders.values())}
+        return {"count": sum(
+            order["phone"] == query.phone and (not status or order["status"] == status)
+            for order in orders.values()
+        )}
     order = orders.get(query.order_id)
     if not order or (query.phone and query.phone != order["phone"]):
         return {"error": "Không tìm thấy đơn phù hợp. Vui lòng kiểm tra mã đơn và số điện thoại."}

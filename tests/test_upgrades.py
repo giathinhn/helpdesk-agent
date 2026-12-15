@@ -1,0 +1,34 @@
+import json
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from helpdesk import offline
+from helpdesk.agent import run
+
+
+def ask(text, **kwargs):
+    return run(text, chat=offline.chat, **kwargs)
+
+
+class FilterTests(unittest.TestCase):
+    def test_count_only_matching_status(self):
+        self.assertIn("0 đơn hàng đã giao", ask("Số 0900000001 có mấy đơn đã giao?").answer)
+        self.assertIn("1 đơn hàng đang giao", ask("So 0900000001 co may don dang giao?").answer)
+        self.assertIn("0 đơn hàng đã hủy", ask("Số 0900000001 có mấy đơn đã hủy?").answer)
+        with TemporaryDirectory() as folder, patch("helpdesk.tools.DATA", Path(folder)):
+            orders = {
+                "MM1001": {"phone": "0900000001", "status": "Đã giao"},
+                "MM1002": {"phone": "0900000001", "status": "Đang giao"},
+                "MM1003": {"phone": "0900000002", "status": "Đã giao"},
+            }
+            (Path(folder) / "orders.json").write_text(json.dumps(orders), encoding="utf-8")
+            self.assertIn("1 đơn hàng đã giao", ask("Số 0900000001 có mấy đơn đã giao?").answer)
+            self.assertIn("2 đơn hàng", ask("Số 0900000001 có mấy đơn?").answer)
+
+    def test_unsupported_conditions_do_not_return_total(self):
+        for qualifier in ["tháng này", "đang giao hoặc đã giao", "chưa giao"]:
+            result = ask(f"Số 0900000001 có mấy đơn {qualifier}?")
+            self.assertEqual(result.stop_reason, "unsupported_filter")
+            self.assertFalse(result.trace)

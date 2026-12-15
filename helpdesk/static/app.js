@@ -222,6 +222,7 @@ function showLog(turn) {
 const reasons = {
   final: "Đã trả lời", repeat: "Chặn lặp", budget: "Hết bước", invalid_tool: "Tool không hợp lệ",
   missing_phone: "Cần số điện thoại",
+  unsupported_filter: "Cần đổi bộ lọc",
   invalid_args: "Sai tham số", missing_id: "Thiếu mã đơn", missing_sku: "Thiếu SKU",
   empty_reply: "Phản hồi trống", unverified: "Chưa xác minh",
 };
@@ -249,11 +250,13 @@ function toolBlock(event, source) {
   const order = event.name === "track_order";
   if (order && event.result?.count !== undefined) {
     const phone = event.args.phone;
-    const ids = Object.keys(source.orders).filter(id => source.orders[id].phone === phone);
+    const status = event.args.status;
+    const ids = Object.keys(source.orders).filter(id => source.orders[id].phone === phone
+      && (!status || source.orders[id].status === status));
     const count = event.result.count;
     const block = eventBlock("Bước " + event.step + " · Đếm đơn hàng",
       "track_order · Số điện thoại kết thúc bằng " + phone.slice(-4));
-    block.append(el("p", "observation", count + " đơn hàng"), comparison(count === ids.length),
+    block.append(el("p", "observation", count + " đơn hàng" + (status ? " · " + status : "")), comparison(count === ids.length),
       jsonBlock("Mã đơn đối chiếu", ids),
       jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
     return block;
