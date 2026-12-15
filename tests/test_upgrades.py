@@ -13,6 +13,22 @@ def ask(text, **kwargs):
 
 
 class FilterTests(unittest.TestCase):
+    def test_keep_status_and_phone_across_turns(self):
+        first = ask("Tôi có bao nhiêu đơn đã giao?")
+        for text in ["Số điện thoại đặt hàng của mình là 0900000001", "Đây là số của tôi 0900 000 001"]:
+            result = ask(text, context=first.context)
+            self.assertIn("0 đơn hàng đã giao", result.answer)
+            self.assertIn("MM1001", ask("Liệt kê các đơn đang giao", context=result.context).answer)
+            self.assertEqual(ask("Số 0900000 có mấy đơn?", context=result.context).stop_reason, "missing_phone")
+        self.assertIn("Đã giao", ask("Tra đơn MM1002, số 0900000002", context=first.context).answer)
+
+    def test_last_product_and_new_order(self):
+        order = ask("Đơn MM1001 giao chưa?")
+        item = ask("Món đó còn hàng không?", context=order.context)
+        self.assertIn("12 sản phẩm", item.answer)
+        self.assertIn("Đang giao", ask("Đơn đó đang ở đâu?", context=item.context).answer)
+        self.assertIn("Đã giao", ask("Đơn MM1002 thì sao?", context=order.context).answer)
+
     def test_list_only_the_requested_customers_orders(self):
         result = ask("Liệt kê các đơn đang giao của số 0900000001")
         self.assertEqual(result.intent.intent, "order_list")

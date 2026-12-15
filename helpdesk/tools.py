@@ -2,11 +2,9 @@
 
 import json
 from pathlib import Path
-from typing import Annotated
+from pydantic import BaseModel, model_validator
 
-from pydantic import BaseModel, StringConstraints, model_validator
-
-from .schema import OrderId, OrderStatus, Phone
+from .schema import OrderId, OrderStatus, Phone, Sku
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -42,9 +40,7 @@ def track_order(order_id: str | None = None, phone: str | None = None, *,
 
 
 class StockQuery(BaseModel, extra="forbid"):
-    sku: Annotated[
-        str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[a-zA-Z]{2}[0-9]{2}$")
-    ]
+    sku: Sku
 
 
 def check_stock(sku: str) -> dict:

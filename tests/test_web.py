@@ -102,6 +102,13 @@ class WebTests(unittest.TestCase):
         self.assertIn("MM1001", event["answer"])
         self.assertNotIn("M0000", event["answer"])
 
+    def test_tab_context_and_new_chat(self):
+        first = self.chat(question="Liệt kê các đơn đã giao")[-1]
+        reply = self.chat(question="Số điện thoại đặt hàng của mình là 0900000002", context=first["context"])[-1]
+        self.assertIn("MM1002", reply["answer"])
+        self.assertEqual(self.chat(question="Đơn đó ra sao?", context=reply["context"])[1]["result"]["sku"], "BM03")
+        self.assertEqual(self.chat(question="Đơn đó ra sao?")[-1]["stop"], "missing_id")
+
     @patch.object(fitai, "chat")
     def test_invalid_requests_never_call_fitai(self, chat):
         good = dict(question="MM1001", budget=8, mode="offline")

@@ -76,6 +76,7 @@ def single_phone(text: str) -> str | None:
 OrderId = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[Mm]{2}[0-9]{4}$")
 ]
+Sku = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[a-zA-Z]{2}[0-9]{2}$")]
 Phone = Annotated[
     str, StringConstraints(pattern=r"^0[0-9]{9}$"), BeforeValidator(normalize_phone)
 ]
@@ -112,4 +113,5 @@ def classify(question: str, chat) -> Intent:
             return Intent(intent="order_list", phone=single_phone(question))
         if label == "order_status" and not re.search(r"\bMM[0-9]{4}\b", question, re.I):
             candidate["order_id"] = None
+        candidate["phone"] = single_phone(question)
     return Intent.model_validate(candidate)

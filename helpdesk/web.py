@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from . import fitai, offline
 from .agent import run
+from .context import Context
 from .tools import DATA
 
 STATIC = Path(__file__).with_name("static")
@@ -30,6 +31,7 @@ class ChatRequest(BaseModel, extra="forbid", strict=True, str_strip_whitespace=T
     mode: Literal["fitai", "offline"]
     budget: int = Field(ge=1, le=16)
     waiting_for_phone: bool = False
+    context: Context | None = None
 
 
 def encode(obj):
@@ -117,10 +119,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             result = run(
                 req.question, budget=req.budget, chat=chat,
-                waiting_for_phone=req.waiting_for_phone, on_event=emit,
+                waiting_for_phone=req.waiting_for_phone, context=req.context, on_event=emit,
             )
             emit({
                 "type": "done", "answer": result.answer, "steps": result.steps,
+                "context": result.context.model_dump(exclude_none=True),
                 "stop": result.stop_reason, "ms": round(1000 * (perf_counter() - start)),
             })
         except (BrokenPipeError, ConnectionResetError):

@@ -4,12 +4,13 @@ import json
 import re
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
 from . import fitai
-from .schema import Intent, classify, plain_text, single_phone, status_filters, unsupported_filter
+from .context import Context, phone_reply, remember, resolve
+from .schema import Intent, single_phone, status_filters, unsupported_filter
 from .tools import OrderQuery, StockQuery, check_stock, track_order
 
 WINDOW = 5
@@ -43,16 +44,6 @@ ASK_PHONE = "Bạn cho mình xin số điện thoại đặt hàng để mình �
 RETRY_PHONE = "Bạn nhập một số điện thoại gồm 10 chữ số bắt đầu bằng 0 hoặc dùng đầu số +84 nhé."
 
 
-def is_phone_reply(text: str) -> bool:
-    """Chỉ nối câu trả lời bổ sung số điện thoại, không nối một yêu cầu mới."""
-    return bool(re.fullmatch(
-        r"(?:(?:sdt|so dien thoai|so|dien thoai|phone)\s*)?"
-        r"(?:(?:cua )?(?:toi|minh|em)\s*)?(?:la\s*)?[:\-]?\s*"
-        r"\+?[0-9][0-9 .()+-]*\s*(?:a|nhe|day)?[.!]?",
-        plain_text(text.strip()),
-    ))
-
-
 def customer_answer(content: str) -> str:
     """Giữ phần văn bản nếu mô hình lặp lại JSON phân loại hoặc kết quả tool."""
     text = re.sub(r"```(?:json)?\s*[\[{].*?```", "", content, flags=re.I | re.S)
@@ -69,20 +60,24 @@ class Result:
     stop_reason: str
     answer: str
     trace: list[str]
+    context: Context = field(default_factory=Context)
 
 
 def run(
     question: str, *, budget: int = 8, chat=fitai.chat,
     waiting_for_phone: bool = False,
+    context: Context | None = None,
     on_event: Callable[[dict], None] | None = None,
 ) -> Result:
     if budget < 1:
         raise ValueError("Ngân sách phải có ít nhất một bước.")
 
-    if waiting_for_phone and is_phone_reply(question):
-        intent = Intent(intent="order_count", phone=single_phone(question))
+    memory = context or Context(pending="order_count" if waiting_for_phone else None)
+    continuing = memory.pending and phone_reply(question)
+    if continuing:
+        intent = Intent(intent=memory.pending, phone=single_phone(question))
     else:
-        intent = classify(question, chat)
+        question, intent = resolve(question, memory, chat)
     if on_event:
         on_event({"type": "intent", "intent": intent.model_dump()})
     messages = [
@@ -90,9 +85,11 @@ def run(
         {"role": "user", "content": question},
     ]
     trace = []
+    observations = []
 
     def run_tool(name, args, step):
         observation = TOOLS[name][1](**args)
+        observations.append(observation)
         if on_event:
             on_event({
                 "type": "tool", "step": step, "name": name,
@@ -107,12 +104,13 @@ def run(
         problem = unsupported_filter(question)
         if problem:
             return Result(intent, 1, "unsupported_filter", problem, trace)
-        filters = status_filters(question)
+        filters = [memory.status] if continuing and memory.status else status_filters(question)
         if not intent.phone:
             prompt = ASK_PHONE if intent.intent == "order_count" else "Bạn cho mình xin số điện thoại đặt hàng để xem danh sách đơn nhé."
             if re.search(r"\b[0-9]{3}", question):
                 prompt = RETRY_PHONE
-            return Result(intent, 1, "missing_phone", prompt, trace)
+            pending = Context(pending=intent.intent, status=filters[0] if filters else None)
+            return Result(intent, 1, "missing_phone", prompt, trace, pending)
 
     recent_calls = deque(maxlen=WINDOW)
     known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
@@ -142,7 +140,7 @@ def run(
                 answer = f"Bạn có {count} đơn hàng {filters[0].lower()} với số điện thoại này."
             for order in overview.get("orders", []):
                 answer += f'\n• {order["order_id"]} · {order["status"]}'
-            return Result(intent, step, "final", answer, trace)
+            return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
 
         reply = chat(messages, SCHEMAS)
         calls = reply.get("tool_calls") or []
@@ -152,7 +150,7 @@ def run(
                 return Result(intent, step, "unverified", "Chưa tra được dữ liệu để xác nhận.", trace)
             if not answer:
                 return Result(intent, step, "empty_reply", "Chưa nhận được câu trả lời.", trace)
-            return Result(intent, step, "final", answer, trace)
+            return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
 
         messages.append({"role": "assistant", "content": None, "tool_calls": calls})
         for call in calls:

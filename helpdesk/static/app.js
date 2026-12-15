@@ -3,11 +3,13 @@
 const $ = id => document.getElementById(id);
 const question = $("question");
 let data, busy = false, selected = null, noticeTimer;
-let waitingForPhone = false;
+let context = {};
 
-function setPhonePrompt(waiting) {
-  waitingForPhone = waiting;
-  question.placeholder = waiting ? "Nhập số điện thoại đặt hàng…" : "Hỏi về đơn hàng, tồn kho…";
+function setContext(next) {
+  context = next;
+  question.placeholder = next.pending ? "Nhập số điện thoại đặt hàng…" : "Hỏi về đơn hàng, tồn kho…";
+  const parts = [next.order_id, next.sku, next.phone && "•••• " + next.phone.slice(-4), next.status].filter(Boolean);
+  $("memory").textContent = parts.length ? "Đang nhớ · " + parts.join(" · ") : "Enter để gửi · Shift + Enter để xuống dòng";
 }
 
 // Text from JSON, customers and models is always inserted as text.
@@ -351,7 +353,7 @@ $("composer").onsubmit = async event => {
   if (busy || !data || !question.value.trim()) return;
   const request = {
     question: question.value.trim(), mode: $("mode").value, budget: Number($("budget").value),
-    waiting_for_phone: waitingForPhone,
+    context,
   };
   busy = true;
   question.value = "";
@@ -363,7 +365,7 @@ $("composer").onsubmit = async event => {
       turn.events.push(item);
       if (item.type === "done") {
         turn.result = item;
-        setPhonePrompt(item.stop === "missing_phone");
+        setContext(item.context);
         renderAnswer(item.answer, turn.message);
       } else {
         turn.message.textContent = item.type === "intent" ? "Đang xử lý yêu cầu…"
@@ -380,7 +382,7 @@ $("composer").onsubmit = async event => {
     busy = false;
     turn.message.classList.remove("waiting");
     const retry = button("Dùng lại câu hỏi", "", () => {
-      setPhonePrompt(request.waiting_for_phone);
+      setContext(request.context);
       setDraft(request.question);
     });
     retry.prepend(icon("return"));
@@ -402,7 +404,7 @@ question.onkeydown = event => {
   }
 };
 $("reset").onclick = () => {
-  setPhonePrompt(false);
+  setContext({});
   $("messages").replaceChildren();
   $("welcome").hidden = false;
   $("filter").value = "";
