@@ -254,9 +254,12 @@ function toolBlock(event, source) {
     const ids = Object.keys(source.orders).filter(id => source.orders[id].phone === phone
       && (!status || source.orders[id].status === status));
     const count = event.result.count;
-    const block = eventBlock("Bước " + event.step + " · Đếm đơn hàng",
+    const block = eventBlock("Bước " + event.step + (event.args.list_orders ? " · Danh sách đơn" : " · Đếm đơn hàng"),
       "track_order · Số điện thoại kết thúc bằng " + phone.slice(-4));
-    block.append(el("p", "observation", count + " đơn hàng" + (status ? " · " + status : "")), comparison(count === ids.length),
+    const rows = event.result.orders;
+    const match = !event.args.list_orders || (rows?.length === ids.length &&
+      ids.every(id => rows.some(row => row.order_id === id && row.status === source.orders[id].status)));
+    block.append(el("p", "observation", count + " đơn hàng" + (status ? " · " + status : "")), comparison(match && count === ids.length),
       jsonBlock("Mã đơn đối chiếu", ids),
       jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
     return block;

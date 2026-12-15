@@ -13,6 +13,15 @@ def ask(text, **kwargs):
 
 
 class FilterTests(unittest.TestCase):
+    def test_list_only_the_requested_customers_orders(self):
+        result = ask("Liệt kê các đơn đang giao của số 0900000001")
+        self.assertEqual(result.intent.intent, "order_list")
+        self.assertIn("MM1001 · Đang giao", result.answer)
+        self.assertNotIn("MM1002", result.answer)
+        self.assertNotIn("0900000001", result.answer)
+        self.assertNotIn("MM1001", ask("Danh sách đơn đã giao của số 0900000001").answer)
+        self.assertEqual(ask("Cho tôi xem các đơn hàng").stop_reason, "missing_phone")
+
     def test_count_only_matching_status(self):
         self.assertIn("0 đơn hàng đã giao", ask("Số 0900000001 có mấy đơn đã giao?").answer)
         self.assertIn("1 đơn hàng đang giao", ask("So 0900000001 co may don dang giao?").answer)

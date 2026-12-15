@@ -31,6 +31,16 @@ def asks_order_count(text: str) -> bool:
     ))
 
 
+def asks_order_list(text: str) -> bool:
+    text = plain_text(text)
+    if re.search(r"\bmm\d{4}\b", text):
+        return False
+    return bool(re.search(r"\bdon\b", text) and re.search(
+        r"\b(?:liet ke|danh sach|cac don|nhung don|tat ca|lich su|don nao|don hang nao)\b",
+        text,
+    ) and not re.search(r"\b(?:doi|tra lai|huy giup|muon huy|dia chi|o dau|den dau|giao chua)\b", text))
+
+
 OrderStatus = Literal["Đang giao", "Đã giao", "Đang đóng gói", "Đã hủy"]
 
 
@@ -72,7 +82,7 @@ Phone = Annotated[
 
 
 class Intent(BaseModel, extra="forbid"):
-    intent: Literal["order_status", "order_count", "stock", "change_address", "cancel_order", "return_exchange", "other"]
+    intent: Literal["order_status", "order_count", "order_list", "stock", "change_address", "cancel_order", "return_exchange", "other"]
     order_id: OrderId | None = None
     phone: Phone | None = None
 
@@ -81,6 +91,7 @@ def classify(question: str, chat) -> Intent:
     prompt = (
         "Phân loại yêu cầu khách hàng. Chỉ xuất một đối tượng JSON đúng schema sau. "
         "Hỏi có bao nhiêu đơn hàng là order_count, kể cả khi chưa có số điện thoại. "
+        "Muốn liệt kê danh sách đơn hàng là order_list. "
         "Hỏi trạng thái một đơn là order_status. Hỏi còn bao nhiêu sản phẩm là stock. "
         "Nếu hỏi cả về đơn hàng và tồn kho, ý định chính là order_status. "
         "Mã đơn dạng MM và 4 chữ số. Số điện thoại gồm 10 chữ số bắt đầu bằng 0. "
@@ -97,6 +108,8 @@ def classify(question: str, chat) -> Intent:
         label = candidate.get("intent")
         if label == "order_count" or asks_order_count(question):
             return Intent(intent="order_count", phone=single_phone(question))
+        if label == "order_list" or (asks_order_list(question) and label in ("order_status", "other")):
+            return Intent(intent="order_list", phone=single_phone(question))
         if label == "order_status" and not re.search(r"\bMM[0-9]{4}\b", question, re.I):
             candidate["order_id"] = None
     return Intent.model_validate(candidate)

@@ -102,13 +102,16 @@ def run(
         trace.append(f"Bước {step} · {name}({json.dumps(args, ensure_ascii=False)}) → {content}")
         return observation
 
-    if intent.intent == "order_count":
+    summary = intent.intent in ("order_count", "order_list")
+    if summary:
         problem = unsupported_filter(question)
         if problem:
             return Result(intent, 1, "unsupported_filter", problem, trace)
         filters = status_filters(question)
         if not intent.phone:
-            prompt = RETRY_PHONE if re.search(r"\b[0-9]{3}", question) else ASK_PHONE
+            prompt = ASK_PHONE if intent.intent == "order_count" else "Bạn cho mình xin số điện thoại đặt hàng để xem danh sách đơn nhé."
+            if re.search(r"\b[0-9]{3}", question):
+                prompt = RETRY_PHONE
             return Result(intent, 1, "missing_phone", prompt, trace)
 
     recent_calls = deque(maxlen=WINDOW)
@@ -120,20 +123,25 @@ def run(
         intent.intent == "stock" and bool(known_skus)
     )
 
-    count = None
+    overview = None
     for step in range(1, budget + 1):
         # Việc đếm chỉ cần một lần tra và một câu trả lời trực tiếp từ kết quả.
-        if intent.intent == "order_count":
-            if count is None:
+        if summary:
+            if overview is None:
                 query = {"phone": intent.phone}
                 if filters:
                     query["status"] = filters[0]
-                count = run_tool("track_order", query, step)["count"]
+                if intent.intent == "order_list":
+                    query["list_orders"] = True
+                overview = run_tool("track_order", query, step)
                 continue
+            count = overview["count"]
             answer = (f"Bạn có {count} đơn hàng với số điện thoại này." if count
                       else "Mình chưa tìm thấy đơn hàng nào với số điện thoại này.")
             if filters:
                 answer = f"Bạn có {count} đơn hàng {filters[0].lower()} với số điện thoại này."
+            for order in overview.get("orders", []):
+                answer += f'\n• {order["order_id"]} · {order["status"]}'
             return Result(intent, step, "final", answer, trace)
 
         reply = chat(messages, SCHEMAS)

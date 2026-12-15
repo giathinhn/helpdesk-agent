@@ -3,7 +3,7 @@
 import json
 import re
 
-from .schema import Intent, asks_order_count, single_phone
+from .schema import Intent, asks_order_count, asks_order_list, single_phone
 
 
 def propose(name, **args):
@@ -26,6 +26,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
         label = "return_exchange"
     elif asks_order_count(text):
         label = "order_count"
+    elif asks_order_list(text):
+        label = "order_list"
     elif order or "đơn" in text:
         label = "order_status"
     else:

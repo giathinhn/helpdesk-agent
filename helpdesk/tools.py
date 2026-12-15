@@ -23,15 +23,18 @@ class OrderQuery(BaseModel, extra="forbid"):
 
 
 def track_order(order_id: str | None = None, phone: str | None = None, *,
-                status: OrderStatus | None = None) -> dict:
+                status: OrderStatus | None = None, list_orders: bool = False) -> dict:
     """Tra trạng thái theo mã đơn, đối chiếu SĐT nếu có. Chỉ có SĐT thì đếm đơn của số đó."""
     query = OrderQuery(order_id=order_id, phone=phone)
     orders = json.loads((DATA / "orders.json").read_text(encoding="utf-8"))
     if query.order_id is None:
-        return {"count": sum(
-            order["phone"] == query.phone and (not status or order["status"] == status)
-            for order in orders.values()
-        )}
+        matches = {key: order for key, order in orders.items()
+                   if order["phone"] == query.phone and (not status or order["status"] == status)}
+        result = {"count": len(matches)}
+        if list_orders:
+            result["orders"] = [{"order_id": key, "status": order["status"]}
+                                for key, order in matches.items()]
+        return result
     order = orders.get(query.order_id)
     if not order or (query.phone and query.phone != order["phone"]):
         return {"error": "Không tìm thấy đơn phù hợp. Vui lòng kiểm tra mã đơn và số điện thoại."}
