@@ -121,21 +121,23 @@ def run(
         return Result(intent, 1, "invalid_args", "Bạn gửi lại mã đơn kèm đúng một số điện thoại hợp lệ nhé.", trace)
     if intent.intent == "order_status" and not order_ids:
         return Result(intent, 1, "missing_id", ASK_ORDER, trace)
-    needs_lookup = (intent.intent == "order_status" and bool(order_ids)) or (
-        intent.intent == "stock" and bool(known_skus)
-    )
+    if intent.intent in ("change_address", "cancel_order", "return_exchange"):
+        answer = "Bạn vui lòng liên hệ nhân viên cửa hàng để được hỗ trợ. Mình chỉ có thể tra cứu thông tin."
+        return Result(intent, 1, "final", answer, trace)
+    needs_lookup = bool(order_ids or skus) or intent.intent in ("order_status", "stock")
+    wants_stock = intent.intent == "stock" or asks_stock(question)
 
     # Schema phân loại chỉ có một mã. Tra từng mã khách đã nhập, theo thứ tự.
-    batch = intent.intent in ("order_status", "stock") and len(order_ids) + len(skus) > 1
-    pending_orders = deque(order_ids)
-    pending_skus = deque(skus)
+    batch = len(order_ids) + len(skus) > 1
+    pending_orders = deque(order_ids if batch else [])
+    pending_skus = deque(skus if batch else [])
     overview = None
     for step in range(1, budget + 1):
         if batch:
             if pending_orders:
                 code = pending_orders.popleft()
                 data = run_tool("track_order", {"order_id": code, "phone": intent.phone}, step)
-                if not skus and asks_stock(question) and "sku" in data and data["sku"] not in known_skus:
+                if not skus and wants_stock and "sku" in data and data["sku"] not in known_skus:
                     known_skus.add(data["sku"])
                     pending_skus.append(data["sku"])
             elif pending_skus:
@@ -171,10 +173,19 @@ def run(
         calls = reply.get("tool_calls") or []
         if not calls:
             answer = customer_answer(reply.get("content") or "")
-            if needs_lookup and not trace:
+            if needs_lookup and not observations:
                 return Result(intent, step, "unverified", "Chưa tra được dữ liệu để xác nhận.", trace)
             if not answer:
                 return Result(intent, step, "empty_reply", "Chưa nhận được câu trả lời.", trace)
+            if observations:
+                # Nếu mô hình dừng ngay sau khi tra đơn, dùng bước này để tra kho.
+                if wants_stock and "order_id" in observations[-1] and not any(
+                    "available" in row or "error" in row for row in observations
+                ):
+                    run_tool("check_stock", {"sku": observations[-1]["sku"]}, step)
+                    batch = True
+                    continue
+                answer = details(question, observations)
             return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
 
         messages.append({"role": "assistant", "content": None, "tool_calls": calls})

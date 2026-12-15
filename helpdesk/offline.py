@@ -3,7 +3,7 @@
 import json
 import re
 
-from .schema import Intent, asks_order_count, asks_order_list, single_phone
+from .schema import Intent, asks_order_count, asks_order_list, asks_stock, plain_text, single_phone
 
 
 def propose(name, **args):
@@ -17,18 +17,19 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
     text = messages[1]["content"].lower()
     order = re.search(r"\bmm[0-9]{4}\b", text)
     sku = re.search(r"\b[a-z]{2}[0-9]{2}\b", text)
-    wants_stock = bool(sku or re.search(r"còn|tồn kho|mua lại|hết hàng", text))
-    if "hủy" in text or "huỷ" in text:
-        label = "cancel_order"
-    elif "địa chỉ" in text:
-        label = "change_address"
-    elif re.search(r"đổi|trả hàng", text):
-        label = "return_exchange"
-    elif asks_order_count(text):
+    wants_stock = bool(sku or asks_stock(text))
+    normalized = plain_text(text)
+    if asks_order_count(text):
         label = "order_count"
     elif asks_order_list(text):
         label = "order_list"
-    elif order or "đơn" in text:
+    elif "huy" in normalized:
+        label = "cancel_order"
+    elif "dia chi" in normalized:
+        label = "change_address"
+    elif re.search(r"\b(?:doi|tra hang|tra lai)\b", normalized):
+        label = "return_exchange"
+    elif order or re.search(r"\bdon\b", normalized):
         label = "order_status"
     else:
         label = "stock" if wants_stock else "other"

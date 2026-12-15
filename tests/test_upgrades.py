@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from helpdesk import offline
 from helpdesk.agent import run
@@ -10,6 +10,48 @@ from helpdesk.agent import run
 
 def ask(text, **kwargs):
     return run(text, chat=offline.chat, **kwargs)
+
+
+class VerificationTests(unittest.TestCase):
+    def test_stock_answer_is_from_tool_even_if_model_disagrees(self):
+        chat = Mock(side_effect=[
+            {"content": '{"intent":"stock"}'}, offline.propose("check_stock", sku="BG02"),
+            {"content": "Đã hết hàng."},
+        ])
+        result = run("BG02 còn không?", chat=chat)
+        self.assertIn("8 sản phẩm", result.answer)
+        self.assertNotIn("hết hàng", result.answer)
+
+    def test_incomplete_order_to_stock_lookup(self):
+        replies = [{"content": '{"intent":"stock"}'}, offline.propose("track_order", order_id="MM1002"),
+                   {"content": "Còn 5 món."}]
+        result = run("Món trong đơn MM1002 còn hàng không?", chat=Mock(side_effect=replies))
+        self.assertIn("check_stock", result.trace[1])
+        self.assertEqual(result.steps, 3)
+        self.assertIn("hết hàng", result.answer)
+        self.assertNotIn("Còn 5", result.answer)
+        no_call = Mock(side_effect=[replies[0], replies[-1]])
+        self.assertEqual(run("Đơn MM1002 còn hàng không?", chat=no_call).stop_reason, "unverified")
+
+    def test_missing_model_phone_cannot_skip_check(self):
+        chat = Mock(side_effect=[
+            {"content": '{"intent":"order_status","phone":null}'},
+            offline.propose("track_order", order_id="MM1001"), {"content": "Đơn đã giao."},
+        ])
+        result = run("Tra đơn MM1001, số 0900000002", chat=chat)
+        self.assertIn("Không tìm thấy", result.answer)
+        self.assertNotIn("Đã giao", result.answer)
+
+    def test_delivery_time_quantity_and_return(self):
+        eta = ask("Đơn MM1001 còn bao lâu nữa thì giao?")
+        self.assertEqual(len(eta.trace), 1)
+        self.assertIn("chưa có thời gian", eta.answer)
+        self.assertNotIn("12 sản phẩm", eta.answer)
+        self.assertIn("× 2", ask("Trong đơn MM1001 tôi đã mua bao nhiêu cuốn sổ?").answer)
+        for text in ["Tôi muốn trả lại bút gel BG02", "Tôi muốn trả lại đơn MM1001"]:
+            result = ask(text)
+            self.assertIn("nhân viên", result.answer)
+            self.assertEqual(result.trace, [])
 
 
 class FilterTests(unittest.TestCase):

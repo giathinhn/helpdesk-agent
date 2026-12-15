@@ -83,7 +83,9 @@ class AgentTests(unittest.TestCase):
         for prefix in (ORDER["content"], "```json\n" + ORDER["content"] + "\n```"):
             chat = Mock(side_effect=[ORDER, TRACK, {"content": prefix + "\n\nĐơn đã giao."}])
             result = run("Tra đơn MM1002", chat=chat)
-            self.assertEqual(result.answer, "Đơn đã giao.")
+            self.assertIn("MM1002 · Đã giao", result.answer)
+            self.assertNotIn("{", result.answer)
+            self.assertNotIn("intent", result.answer)
             self.assertNotIn(ORDER["content"], chat.call_args.args[0][0]["content"])
 
     def test_only_json_is_not_a_valid_answer(self):
