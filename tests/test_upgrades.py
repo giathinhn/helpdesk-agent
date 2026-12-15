@@ -75,6 +75,15 @@ class VerificationTests(unittest.TestCase):
 
 
 class FilterTests(unittest.TestCase):
+    def test_grouped_phone_overrides_previous_customer(self):
+        first = ask("Số 0900000001 có mấy đơn?")
+        result = ask("Liệt kê các đơn của 09 00 00 00 02", context=first.context)
+        self.assertIn("MM1002", result.answer)
+        self.assertNotIn("MM1001", result.answer)
+        start = ask("Liệt kê các đơn")
+        self.assertIn("MM1002", ask("09 00 00 00 02", context=start.context).answer)
+        self.assertFalse(ask("Tra MM1001 với 09 00 00 00 01, 09 00 00 00 02").trace)
+
     def test_change_filter_and_drill_down(self):
         first = ask("Số 0900000001 có mấy đơn đã giao?")
         shipping = ask("Còn đang giao thì sao?", context=first.context)

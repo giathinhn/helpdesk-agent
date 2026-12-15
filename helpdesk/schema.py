@@ -72,6 +72,11 @@ def unsupported_filter(question: str) -> str | None:
     return None
 
 
+def has_phone_input(text: str) -> bool:
+    """Nhận cả số bị gõ sai hoặc viết cách nhóm để tránh dùng lại số cũ."""
+    return bool(re.search(r"(?<!\w)(?:\+?\d[ .()-]*){3,}", text))
+
+
 def single_phone(text: str) -> str | None:
     """Chỉ dùng đúng một số do khách cung cấp, kể cả khi mô hình đoán một số khác."""
     numbers = re.findall(r"(?<!\w)(?:0|\+84)(?:[ .-]?[0-9])+(?!\w)", text)

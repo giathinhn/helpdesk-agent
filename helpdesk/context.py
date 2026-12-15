@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .schema import Intent, OrderId, OrderStatus, Phone, Sku, classify, plain_text
+from .schema import Intent, OrderId, OrderStatus, Phone, Sku, classify, has_phone_input, plain_text
 
 Summary = Literal["order_count", "order_list"]
 
@@ -22,7 +22,7 @@ class Context(BaseModel, extra="forbid"):
 def phone_reply(question: str) -> bool:
     """Chấp nhận cả câu đầy đủ nhưng không nối một yêu cầu mới."""
     text = plain_text(question)
-    if not re.search(r"\d{3}", text):
+    if not has_phone_input(text):
         return False
     words = set(re.findall("[a-z]+", text))
     return words <= set(("day so dien thoai sdt phone cua minh toi em la dat hang da nhe a nha gui "
@@ -31,7 +31,7 @@ def phone_reply(question: str) -> bool:
 
 def resolve(question: str, memory: Context, chat) -> tuple[str, Intent]:
     text = plain_text(question).strip(" .?!")
-    explicit = re.search(r"\b[a-z]{2}\d+\b|\d{3}", text)
+    explicit = re.search(r"\b[a-z]{2}\d+\b", text) or has_phone_input(text)
     if not explicit:
         this_order = re.search(r"\bdon (?:do|nay|vua roi|ay)\b", text)
         this_item = re.search(r"\b(?:mon|san pham|mat hang) (?:do|nay|ay)\b", text)
@@ -51,7 +51,7 @@ def resolve(question: str, memory: Context, chat) -> tuple[str, Intent]:
             question = question.split(maxsplit=2)[2].rstrip(" ?!") + " còn hàng không?"
     intent = classify(question, chat)
     # Số mới (kể cả nhập sai) luôn thay thế số cũ. Không gửi số đã nhớ lên mô hình.
-    if intent.intent in ("order_count", "order_list") and not re.search(r"\d{3}", text):
+    if intent.intent in ("order_count", "order_list") and not intent.phone and not re.search(r"\d", text):
         intent.phone = memory.phone
     return question, intent
 

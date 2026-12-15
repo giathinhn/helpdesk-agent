@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from . import fitai
 from .answers import details
 from .context import Context, phone_reply, remember, resolve
-from .schema import Intent, asks_stock, single_phone, status_filters, unsupported_filter
+from .schema import Intent, asks_stock, has_phone_input, single_phone, status_filters, unsupported_filter
 from .tools import OrderQuery, StockQuery, check_stock, track_order
 
 WINDOW = 5
@@ -108,7 +108,7 @@ def run(
         filters = [memory.status] if continuing and memory.status else status_filters(question)
         if not intent.phone:
             prompt = ASK_PHONE if intent.intent == "order_count" else "Bạn cho mình xin số điện thoại đặt hàng để xem danh sách đơn nhé."
-            if re.search(r"\b[0-9]{3}", question):
+            if has_phone_input(question):
                 prompt = RETRY_PHONE
             pending = Context(pending=intent.intent, status=filters[0] if filters else None)
             return Result(intent, 1, "missing_phone", prompt, trace, pending)
@@ -117,7 +117,7 @@ def run(
     skus = list(dict.fromkeys(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper())))
     known_skus = set(skus)
     order_ids = list(dict.fromkeys(re.findall(r"\bMM[0-9]{4}\b", question.upper())))
-    if order_ids and not intent.phone and re.search(r"(?<!\w)(?:\+84|0)[ .-]?\d{2}", question):
+    if order_ids and not intent.phone and has_phone_input(question):
         return Result(intent, 1, "invalid_args", "Bạn gửi lại mã đơn kèm đúng một số điện thoại hợp lệ nhé.", trace)
     if intent.intent == "order_status" and not order_ids:
         return Result(intent, 1, "missing_id", ASK_ORDER, trace)
