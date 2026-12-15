@@ -31,6 +31,14 @@ def asks_order_count(text: str) -> bool:
     ))
 
 
+def asks_stock(question: str) -> bool:
+    return bool(re.search(
+        r"\b(?:ton kho|trong kho|con hang|het hang|mua lai|con khong|con san pham|"
+        r"con bao nhieu|con may (?:cay|cai|cuon|san pham)|con ban|co san|co hang|tra kho)\b",
+        plain_text(question),
+    ))
+
+
 def asks_order_list(text: str) -> bool:
     text = plain_text(text)
     if re.search(r"\bmm\d{4}\b", text):
@@ -107,11 +115,13 @@ def classify(question: str, chat) -> Intent:
     candidate = json.loads(reply["content"])
     if isinstance(candidate, dict):
         label = candidate.get("intent")
-        if label == "order_count" or asks_order_count(question):
+        codes = re.findall(r"\bMM[0-9]{4}\b", question.upper())
+        if not codes and (label == "order_count" or asks_order_count(question)):
             return Intent(intent="order_count", phone=single_phone(question))
-        if label == "order_list" or (asks_order_list(question) and label in ("order_status", "other")):
+        if not codes and (label == "order_list" or (asks_order_list(question) and label in ("order_status", "other"))):
             return Intent(intent="order_list", phone=single_phone(question))
-        if label == "order_status" and not re.search(r"\bMM[0-9]{4}\b", question, re.I):
-            candidate["order_id"] = None
+        if codes and label in ("order_list", "order_count", "other"):
+            candidate["intent"] = "order_status"
+        candidate["order_id"] = codes[0] if codes else None
         candidate["phone"] = single_phone(question)
     return Intent.model_validate(candidate)

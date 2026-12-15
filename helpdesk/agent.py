@@ -9,8 +9,9 @@ from dataclasses import dataclass, field
 from pydantic import ValidationError
 
 from . import fitai
+from .answers import details
 from .context import Context, phone_reply, remember, resolve
-from .schema import Intent, single_phone, status_filters, unsupported_filter
+from .schema import Intent, asks_stock, single_phone, status_filters, unsupported_filter
 from .tools import OrderQuery, StockQuery, check_stock, track_order
 
 WINDOW = 5
@@ -113,16 +114,40 @@ def run(
             return Result(intent, 1, "missing_phone", prompt, trace, pending)
 
     recent_calls = deque(maxlen=WINDOW)
-    known_skus = set(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper()))
-    order_ids = set(re.findall(r"\bMM[0-9]{4}\b", question.upper()))
+    skus = list(dict.fromkeys(re.findall(r"\b[A-Z]{2}[0-9]{2}\b", question.upper())))
+    known_skus = set(skus)
+    order_ids = list(dict.fromkeys(re.findall(r"\bMM[0-9]{4}\b", question.upper())))
+    if order_ids and not intent.phone and re.search(r"(?<!\w)(?:\+84|0)[ .-]?\d{2}", question):
+        return Result(intent, 1, "invalid_args", "Bạn gửi lại mã đơn kèm đúng một số điện thoại hợp lệ nhé.", trace)
     if intent.intent == "order_status" and not order_ids:
         return Result(intent, 1, "missing_id", ASK_ORDER, trace)
     needs_lookup = (intent.intent == "order_status" and bool(order_ids)) or (
         intent.intent == "stock" and bool(known_skus)
     )
 
+    # Schema phân loại chỉ có một mã. Tra từng mã khách đã nhập, theo thứ tự.
+    batch = intent.intent in ("order_status", "stock") and len(order_ids) + len(skus) > 1
+    pending_orders = deque(order_ids)
+    pending_skus = deque(skus)
     overview = None
     for step in range(1, budget + 1):
+        if batch:
+            if pending_orders:
+                code = pending_orders.popleft()
+                data = run_tool("track_order", {"order_id": code, "phone": intent.phone}, step)
+                if not skus and asks_stock(question) and "sku" in data and data["sku"] not in known_skus:
+                    known_skus.add(data["sku"])
+                    pending_skus.append(data["sku"])
+            elif pending_skus:
+                code = pending_skus.popleft()
+                data = run_tool("check_stock", {"sku": code}, step)
+            else:
+                answer = details(question, observations)
+                return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
+            if "error" in data:
+                observations[-1] = {"error": f'{code} · {data["error"]}'}
+            continue
+
         # Việc đếm chỉ cần một lần tra và một câu trả lời trực tiếp từ kết quả.
         if summary:
             if overview is None:
@@ -166,7 +191,7 @@ def run(
 
             # Chỉ dùng mã khách gửi hoặc mã sản phẩm vừa nhận từ đơn hàng.
             if name == "track_order":
-                if args.get("order_id") != intent.order_id or intent.order_id not in order_ids:
+                if args.get("order_id") not in order_ids:
                     return Result(intent, step, "missing_id", ASK_ORDER, trace)
                 args["phone"] = intent.phone
             elif args["sku"] not in known_skus:

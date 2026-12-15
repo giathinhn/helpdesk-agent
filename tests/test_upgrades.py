@@ -13,6 +13,26 @@ def ask(text, **kwargs):
 
 
 class FilterTests(unittest.TestCase):
+    def test_several_orders_and_several_skus(self):
+        orders = ask("Kiểm tra trạng thái hai đơn mm1001 và MM1002 giúp mình.")
+        self.assertIn("MM1001 · Đang giao", orders.answer)
+        self.assertIn("MM1002 · Đã giao", orders.answer)
+        self.assertIsNone(orders.context.order_id)
+        self.assertIsNone(orders.context.sku)
+        items = ask("ST01 và BG02 và st01 còn bao nhiêu?")
+        self.assertEqual(len(items.trace), 2)
+        self.assertIn("12 sản phẩm", items.answer)
+        self.assertIn("8 sản phẩm", items.answer)
+        self.assertIn("ZZ99 · Không tìm thấy", ask("Tra kho ST01, ZZ99").answer)
+        self.assertEqual(ask("Tra kho ST01, BG02", budget=2).stop_reason, "budget")
+
+    def test_phone_check_on_multiple_orders(self):
+        result = ask("Tra MM1001, MM1002 với số 0900000001")
+        self.assertIn("Đang giao", result.answer)
+        self.assertNotIn("Đã giao", result.answer)
+        self.assertIn("MM1002 · Không tìm thấy", result.answer)
+        self.assertFalse(ask("Tra MM1001, SĐT 0900000001 và 0900000002").trace)
+
     def test_keep_status_and_phone_across_turns(self):
         first = ask("Tôi có bao nhiêu đơn đã giao?")
         for text in ["Số điện thoại đặt hàng của mình là 0900000001", "Đây là số của tôi 0900 000 001"]:
