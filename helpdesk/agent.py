@@ -133,6 +133,12 @@ def run(
     pending_skus = deque(skus if batch else [])
     overview = None
     for step in range(1, budget + 1):
+        if intent.intent == "stock" and not order_ids and not skus:
+            if not observations:
+                run_tool("check_stock", {"product": question}, step)
+                continue
+            answer = details(question, observations)
+            return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
         if batch:
             if pending_orders:
                 code = pending_orders.popleft()

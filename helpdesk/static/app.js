@@ -266,9 +266,9 @@ function toolBlock(event, source) {
       jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
     return block;
   }
-  const id = order ? event.args.order_id : event.args.sku;
+  const id = order ? event.args.order_id : (event.args.sku || event.result?.sku);
   const block = eventBlock("Bước " + event.step + " · " + (order ? "Tra đơn hàng" : "Tra tồn kho"),
-    event.name + " · " + id);
+    event.name + " · " + (id || "Tìm theo tên"));
   if (event.type === "blocked") {
     block.append(el("p", "failure", "Đã chặn lần gọi trùng thứ ba trước khi thực thi."));
   } else {
@@ -283,7 +283,7 @@ function toolBlock(event, source) {
       const match = keys.every(key => result[key] === original[key]);
       if (!result.error) block.append(comparison(match));
       block.append(jsonBlock("Dữ liệu gốc · " + id, {[id]: original}));
-    } else block.append(el("small", "", "Không có mã này trong dữ liệu đã tải."));
+    } else if (id) block.append(el("small", "", "Không có mã này trong dữ liệu đã tải."));
   }
   block.append(jsonBlock("Tham số và kết quả", {args: event.args, result: event.result}));
   return block;

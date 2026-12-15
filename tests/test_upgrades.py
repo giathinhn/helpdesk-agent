@@ -13,6 +13,26 @@ def ask(text, **kwargs):
 
 
 class VerificationTests(unittest.TestCase):
+    def test_find_product_without_sku(self):
+        for text, code in [("Bút gel xanh còn hàng không?", "BG02"), ("So tay con khong?", "ST01"),
+                           ("Thẻ đánh dấu sách còn hàng không?", "BM03")]:
+            result = ask(text)
+            self.assertIn(code, result.answer)
+            self.assertEqual(result.context.sku, code)
+            self.assertEqual(result.steps, 2)
+        self.assertNotIn("BG02", ask("Bút gel tím còn hàng không?").answer)
+        self.assertIn("tên hoặc mã", ask("Còn hàng không?").answer)
+
+    def test_ambiguous_name_needs_clarification(self):
+        with TemporaryDirectory() as folder, patch("helpdesk.tools.DATA", Path(folder)):
+            items = {"BG02": {"product": "Bút gel xanh", "available": 8},
+                     "BG03": {"product": "Bút gel tím", "available": 6}}
+            (Path(folder) / "inventory.json").write_text(json.dumps(items), encoding="utf-8")
+            answer = ask("Bút gel còn hàng không?").answer
+            self.assertIn("BG02", answer)
+            self.assertIn("BG03", answer)
+            self.assertNotIn("8 sản phẩm", answer)
+
     def test_stock_answer_is_from_tool_even_if_model_disagrees(self):
         chat = Mock(side_effect=[
             {"content": '{"intent":"stock"}'}, offline.propose("check_stock", sku="BG02"),
