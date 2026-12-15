@@ -115,7 +115,19 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
         start = perf_counter()
-        chat = fitai.chat if req.mode == "fitai" else offline.chat
+        calls = 0
+        tokens = 0
+
+        def chat(messages, tools=None):
+            nonlocal calls, tokens
+            if req.mode == "offline":
+                return offline.chat(messages, tools)
+            calls += 1
+            reply = fitai.chat(messages, tools)
+            usage = reply.get("total_tokens")
+            tokens = tokens + usage if tokens is not None and usage is not None else None
+            return reply
+
         try:
             result = run(
                 req.question, budget=req.budget, chat=chat,
@@ -124,6 +136,7 @@ class Handler(BaseHTTPRequestHandler):
             emit({
                 "type": "done", "answer": result.answer, "steps": result.steps,
                 "context": result.context.model_dump(exclude_none=True),
+                "api_calls": calls, "total_tokens": tokens,
                 "stop": result.stop_reason, "ms": round(1000 * (perf_counter() - start)),
             })
         except (BrokenPipeError, ConnectionResetError):

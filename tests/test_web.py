@@ -79,11 +79,29 @@ class WebTests(unittest.TestCase):
 
     def test_events_and_budget(self):
         events = self.chat()
+        self.assertEqual((events[-1]["api_calls"], events[-1]["total_tokens"]), (0, 0))
         self.assertEqual([e["type"] for e in events], ["intent", "tool", "tool", "done"])
         self.assertEqual(events[1]["result"]["sku"], events[2]["args"]["sku"])
         self.assertEqual(events[3]["stop"], "final")
         self.assertEqual(self.chat(budget=1)[-1]["stop"], "budget")
         self.assertIn("error", self.chat(question="Tra đơn MM9999")[1]["result"])
+
+    @patch.object(fitai, "chat")
+    def test_usage_includes_classification_and_unknown_tokens(self, chat):
+        from helpdesk.offline import propose
+
+        replies = [
+            {"content": '{"intent":"order_status"}', "total_tokens": 21},
+            {**propose("track_order", order_id="MM1001"), "total_tokens": 120},
+            {"content": "Đang giao.", "total_tokens": 135},
+        ]
+        with patch.object(self.server, "offline", False):
+            chat.side_effect = replies
+            result = self.chat(mode="fitai", question="Tra đơn MM1001")[-1]
+            self.assertEqual((result["api_calls"], result["total_tokens"]), (3, 276))
+            replies[0].pop("total_tokens")
+            chat.side_effect = replies
+            self.assertIsNone(self.chat(mode="fitai", question="Tra đơn MM1001")[-1]["total_tokens"])
 
     def test_count_clarification_is_scoped_to_current_chat(self):
         start = self.chat(question="tôi có bao nhiêu đơn hàng")

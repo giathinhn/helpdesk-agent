@@ -305,6 +305,16 @@ function renderLog(keepDetails = false) {
     top.append(el("small", "", last.steps + "/" + turn.request.budget + " bước · " + time));
   }
   top.append(el("span", "badge " + (last?.stop === "final" ? "" : "warning"), status));
+  const stats = el("div", "metrics");
+  if (last) {
+    const tools = turn.events.filter(item => item.type === "tool").length;
+    const tokens = last.total_tokens == null ? "Chưa rõ" : last.total_tokens.toLocaleString("vi");
+    for (const [label, value] of [["Gọi API", last.api_calls], ["Token", tokens], ["Gọi tool", tools]]) {
+      const metric = el("div");
+      metric.append(el("small", "", label), el("strong", "", value));
+      stats.append(metric);
+    }
+  }
   const timeline = el("div", "timeline");
   for (const item of turn.events) {
     if (item.type === "intent") {
@@ -323,7 +333,7 @@ function renderLog(keepDetails = false) {
     const old = dst.querySelectorAll("details");
     timeline.querySelectorAll("details").forEach((d, i) => { d.open = !!old[i]?.open; });
   }
-  dst.replaceChildren(top, el("p", "log-question", turn.request.question), timeline);
+  dst.replaceChildren(top, stats, el("p", "log-question", turn.request.question), timeline);
 }
 
 async function streamChat(request, receive) {

@@ -48,7 +48,8 @@ class FitAITests(unittest.TestCase):
         message = create.return_value.choices[0].message
         message.model_dump.return_value = {"content": "OK"}
         messages = [{"role": "user", "content": "Tra đơn MM1001"}]
-        fitai.chat(messages)
+        create.return_value.usage.total_tokens = 42
+        self.assertEqual(fitai.chat(messages)["total_tokens"], 42)
         self.assertEqual(create.call_args.kwargs["response_format"], {"type": "json_object"})
         self.assertNotIn("tools", create.call_args.kwargs)
 

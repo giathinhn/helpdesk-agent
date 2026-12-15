@@ -32,4 +32,8 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
         raise RuntimeError(f"FIT-AI trả về HTTP {exc.status_code}.") from exc
     except APIConnectionError as exc:
         raise RuntimeError("Không kết nối được với FIT-AI.") from exc
-    return reply.choices[0].message.model_dump(include={"content", "tool_calls"}, exclude_none=True)
+    message = reply.choices[0].message.model_dump(include={"content", "tool_calls"}, exclude_none=True)
+    # Chỉ dùng số liệu API báo về. Không đưa metadata vào lịch sử gửi lại mô hình.
+    if reply.usage and isinstance(reply.usage.total_tokens, int):
+        message["total_tokens"] = reply.usage.total_tokens
+    return message
