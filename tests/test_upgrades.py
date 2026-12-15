@@ -75,6 +75,22 @@ class VerificationTests(unittest.TestCase):
 
 
 class FilterTests(unittest.TestCase):
+    def test_change_filter_and_drill_down(self):
+        first = ask("Số 0900000001 có mấy đơn đã giao?")
+        shipping = ask("Còn đang giao thì sao?", context=first.context)
+        self.assertIn("1 đơn hàng đang giao", shipping.answer)
+        orders = ask("Cho tôi xem danh sách", context=shipping.context)
+        self.assertIn("MM1001 · Đang giao", orders.answer)
+        self.assertIn("12 sản phẩm", ask("Món đó còn hàng không?", context=orders.context).answer)
+        self.assertIn("MM1001 · Đang giao", ask("Đơn đó đang ở đâu?", context=shipping.context).answer)
+        self.assertNotIn("MM1001", ask("Cho tôi xem danh sách", context=first.context).answer)
+
+    def test_change_product_instead_of_reusing_old_sku(self):
+        first = ask("Bút gel xanh còn hàng không?")
+        self.assertIn("ST01", ask("Thế còn sổ tay?", context=first.context).answer)
+        self.assertIn("ST01", ask("Còn bao nhiêu sản phẩm sổ tay?", context=first.context).answer)
+        self.assertEqual(ask("Đơn MM1001 vận chuyển đến đâu?").intent.intent, "order_status")
+
     def test_several_orders_and_several_skus(self):
         orders = ask("Kiểm tra trạng thái hai đơn mm1001 và MM1002 giúp mình.")
         self.assertIn("MM1001 · Đang giao", orders.answer)

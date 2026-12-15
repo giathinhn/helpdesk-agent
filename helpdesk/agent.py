@@ -104,7 +104,7 @@ def run(
     if summary:
         problem = unsupported_filter(question)
         if problem:
-            return Result(intent, 1, "unsupported_filter", problem, trace)
+            return Result(intent, 1, "unsupported_filter", problem, trace, Context(phone=intent.phone))
         filters = [memory.status] if continuing and memory.status else status_filters(question)
         if not intent.phone:
             prompt = ASK_PHONE if intent.intent == "order_count" else "Bạn cho mình xin số điện thoại đặt hàng để xem danh sách đơn nhé."
@@ -173,7 +173,8 @@ def run(
                 answer = f"Bạn có {count} đơn hàng {filters[0].lower()} với số điện thoại này."
             for order in overview.get("orders", []):
                 answer += f'\n• {order["order_id"]} · {order["status"]}'
-            return Result(intent, step, "final", answer, trace, remember(memory, intent, observations))
+            next_context = remember(memory, intent, observations, filters[0] if filters else None)
+            return Result(intent, step, "final", answer, trace, next_context)
 
         reply = chat(messages, SCHEMAS)
         calls = reply.get("tool_calls") or []

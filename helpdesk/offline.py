@@ -23,7 +23,7 @@ def chat(messages: list[dict], tools: list[dict] | None = None) -> dict:
         label = "order_count"
     elif asks_order_list(text):
         label = "order_list"
-    elif "huy" in normalized:
+    elif re.search(r"\bhuy\b", normalized):
         label = "cancel_order"
     elif "dia chi" in normalized:
         label = "change_address"
