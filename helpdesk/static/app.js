@@ -2,13 +2,14 @@
 
 const $ = id => document.getElementById(id);
 const question = $("question");
-let data, busy = false, selected = null, noticeTimer;
+let data, busy = false, checking = false, selected = null, noticeTimer;
 let context = {};
 
 function setContext(next) {
   context = next;
   question.placeholder = next.pending ? "Nhập số điện thoại đặt hàng…" : "Hỏi về đơn hàng, tồn kho…";
   const parts = [next.order_id, next.sku, next.phone && "•••• " + next.phone.slice(-4), next.status].filter(Boolean);
+  $("memory").toggleAttribute("data-active", Boolean(parts.length));
   $("memory").textContent = parts.length ? "Đang nhớ · " + parts.join(" · ") : "Enter để gửi · Shift + Enter để xuống dòng";
 }
 
@@ -45,7 +46,7 @@ function notify(message) {
 }
 
 function tab(name) {
-  for (const key of ["log", "data"]) {
+  for (const key of ["log", "data", "checks"]) {
     $(key + "-tab").setAttribute("aria-pressed", String(key === name));
     $(key + "-view").hidden = key !== name;
   }
@@ -145,6 +146,8 @@ async function loadData() {
     const model = $("mode").options[0];
     model.textContent = "FIT-AI · " + data.model;
     model.disabled = !data.configured;
+    $("check-mode").options[1].disabled = !data.configured;
+    if (!data.configured) $("check-mode").value = "offline";
     if (!data.configured) {
       $("mode").value = "offline";
       model.textContent = data.offlineOnly ? "FIT-AI đã tắt" : "FIT-AI chưa có khóa";
@@ -160,6 +163,7 @@ async function loadData() {
 }
 
 function updateControls() {
+  $("run-checks").disabled = !data || (busy && !checking);
   $("submit").disabled = busy || !data || !question.value.trim();
   $("reset").disabled = busy;
   $("mode").disabled = $("budget").disabled = busy || !data;
@@ -173,12 +177,14 @@ $("dismiss").onclick = () => $("detail").close();
 $("reload").onclick = loadData;
 $("data-tab").onclick = () => tab("data");
 $("log-tab").onclick = () => tab("log");
+$("checks-tab").onclick = () => tab("checks");
 function inspect(name) {
   tab(name);
   $("inspector").classList.add("expanded");
 }
 $("quick-data").onclick = () => inspect("data");
 $("quick-log").onclick = () => inspect("log");
+$("quick-checks").onclick = () => inspect("checks");
 $("back-chat").onclick = () => $("inspector").classList.remove("expanded");
 question.oninput = updateControls;
 for (const suggestion of document.querySelectorAll("[data-ask]")) {

@@ -18,6 +18,7 @@ STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/checks.js": ("checks.js", "text/javascript"),
     "/app.css": ("app.css", "text/css"),
     "/assistant.png": ("assistant.png", "image/png"),
     "/logo.svg": ("logo.svg", "image/svg+xml"),

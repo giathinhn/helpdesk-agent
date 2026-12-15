@@ -80,7 +80,7 @@ textarea { resize: none; max-height: 110px; field-sizing: content; padding-block
 #submit { width: 42px; height: 42px; flex: none; padding: 0; align-self: end }
 #submit:disabled { background: #52a28d }
 .hint { color: var(--muted); font-size: 12px; margin: 10px 3px 0 }
-.tabs { justify-content: start; gap: clamp(16px, 2.2vw, 32px) }
+.tabs { justify-content: start; gap: clamp(12px, 1.35vw, 22px) }
 .tabs button { gap: 8px; height: 100%; position: relative; font-size: 15px; color: var(--muted) }
 .tabs button[aria-pressed=true] { color: var(--green) }
 .tabs button[aria-pressed=true]::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 6px; background: currentColor }
@@ -156,6 +156,22 @@ pre { background: #f4f8f6; padding: 14px; border: 1px solid var(--line); border-
 .comparison svg { width: 15px; height: 15px }
 .event details { margin-top: 7px }
 summary { font-size: 13px; color: #526964 }
+.check-controls, .case summary { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.check-controls { margin: 16px 0 12px; font-size: 14px }
+.check-controls select { padding: 9px; border-radius: 10px; border: 1px solid var(--line); min-width: 0 }
+.check-controls .primary { padding: 10px 13px; white-space: nowrap }
+#check-status { color: var(--muted); font-size: 13px; margin-bottom: 10px }
+.case { border-top: 1px solid var(--line); padding: 13px 0 }
+.case summary { color: var(--ink); font-size: 14px; justify-content: start }
+.case summary::before { content: "›"; color: var(--muted); font-size: 19px; line-height: 1 }
+.case[open] summary::before { transform: rotate(90deg) }
+.case summary .badge { margin-left: auto }
+.case summary .count { background: var(--page); color: var(--muted) }
+.check-turn { font-size: 14px; padding: 12px; background: var(--page); border-radius: 12px; margin-top: 10px }
+.check-turn small { display: block; margin: 5px 0; overflow-wrap: anywhere }
+.check-turn button { margin-top: 8px; font-size: 13px; color: var(--green) }
+.check-turn button svg { width: 16px }
+.check-turn .observation { white-space: pre-line }
 details[open] summary { margin-bottom: 7px }
 @keyframes spin { to { transform: rotate(360deg) } }
 @media (max-height: 825px) {
@@ -178,7 +194,10 @@ details[open] summary { margin-bottom: 7px }
   .hint { font-size: 11.5px }
 }
 @media (max-width: 920px) {
+  .tabs button { font-size: 14px; gap: 5px }
   .hint span:first-child { display: none }
+  .hint span:first-child[data-active] { display: inline }
+  .hint span:first-child[data-active] + span { display: none }
   main { grid-template-columns: minmax(0, 1fr) 354px }
   .hint { justify-content: center }
   .record > svg { display: none }
@@ -230,9 +249,16 @@ details[open] summary { margin-bottom: 7px }
   #composer { padding: 8px 9px 8px 12px }
   textarea { font-size: 16px }
 }
+@media (max-width: 460px) {
+  #reset { font-size: 0; gap: 0 }
+  .conversation h1 svg { display: none }
+}
 @media (max-width: 380px) {
   .bar { padding-inline: 10px }
-  #reset { font-size: 0; gap: 0 }
+  .conversation .bar { gap: 6px }
+  .conversation .bar button, .conversation h1 { font-size: 12px }
+  .conversation .bar #reset { padding-inline: 6px }
   .tabs { justify-content: space-between }
+  .tabs button { font-size: 12px }
   .record .unit { display: none }
 }

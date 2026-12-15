@@ -7,6 +7,7 @@
   <link rel="icon" href="/logo.svg">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
+  <script src="/checks.js" defer></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -54,6 +55,7 @@
         <h1><svg><use href="#chat"/></svg>Trò chuyện</h1>
         <button class="compact" id="quick-data"><svg><use href="#database"/></svg>Dữ liệu</button>
         <button class="compact" id="quick-log"><svg><use href="#pulse"/></svg>Nhật ký</button>
+        <button class="compact" id="quick-checks"><svg><use href="#check"/></svg>Kiểm thử</button>
         <button id="reset"><svg><use href="#plus"/></svg>Chat mới</button>
       </header>
       <div id="history">
@@ -95,7 +97,8 @@
       <div class="bar tabs">
         <button class="compact" id="back-chat"><svg><use href="#chat"/></svg>Trò chuyện</button>
         <button id="data-tab" aria-pressed="true"><svg><use href="#database"/></svg>Dữ liệu</button>
-        <button id="log-tab" aria-pressed="false"><svg><use href="#pulse"/></svg>Nhật ký chạy</button>
+        <button id="log-tab" aria-pressed="false"><svg><use href="#pulse"/></svg>Nhật ký</button>
+        <button id="checks-tab" aria-pressed="false"><svg><use href="#check"/></svg>Kiểm thử</button>
         <button id="reload" aria-label="Tải lại dữ liệu" title="Tải lại hai tệp JSON"><svg><use href="#refresh"/></svg></button>
       </div>
       <div id="data-view" class="scroll">
@@ -106,6 +109,19 @@
         <div id="data" aria-live="polite"></div>
       </div>
       <div id="log-view" class="scroll" hidden></div>
+      <div id="checks-view" class="scroll" hidden>
+        <h3>Kiểm thử tự động</h3>
+        <p class="explain">So sánh câu trả lời và các lần tra cứu với kết quả mong đợi của bộ dữ liệu mẫu. Mỗi kịch bản dùng một cuộc trò chuyện riêng.</p>
+        <div class="check-controls">
+          <select id="check-mode" aria-label="Chế độ kiểm thử">
+            <option value="offline">Offline · miễn phí</option>
+            <option value="fitai" disabled>FIT-AI · dùng hạn mức</option>
+          </select>
+          <button class="primary" id="run-checks" disabled>Chạy tất cả</button>
+        </div>
+        <div id="check-status" role="status"></div>
+        <div id="cases"></div>
+      </div>
     </aside>
   </main>
   <dialog id="detail" aria-labelledby="detail-title">
